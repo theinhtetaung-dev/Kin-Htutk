@@ -1,0 +1,8 @@
+WiFiSecrets.h
+**/WiFiSecrets.h
+build/
+*.log
+.vscode/
+.idea/
+__pycache__/
+
