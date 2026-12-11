@@ -15,7 +15,6 @@ public:
 
 private:
   TwoWire driverBus = TwoWire(0);
-  TwoWire servoBus = TwoWire(1);
   uint8_t sequence = 0;
   bool driverOk = false, servoOk = false;
   bool send(TwoWire &bus, uint8_t address, ControlPacket &packet);

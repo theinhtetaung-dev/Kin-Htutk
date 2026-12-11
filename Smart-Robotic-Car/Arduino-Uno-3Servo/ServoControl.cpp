@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "ServoControl.h"
 #include "Config.h"
 void ServoControl::begin() {

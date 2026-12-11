@@ -77,14 +77,18 @@ esp_err_t WebServerManager::command(httpd_req_t *r) {
     bus->sendDrive(MODE_IDLE, false, DRIVE_STOP, 0);
     bus->sendServo(MODE_IDLE, false, 0, 0);
     automatic->setEnabled(false);
-    if (!mode->changeMode((OperatingMode)value))
-      return httpd_resp_send_err(r, HTTPD_409_CONFLICT, "Mode rejected");
+    if (!mode->changeMode((OperatingMode)value)) {
+      httpd_resp_set_status(r, "409 Conflict");
+      httpd_resp_set_type(r, "text/plain");
+      return httpd_resp_sendstr(r, "Mode rejected");
+    }
     bus->heartbeat(mode->mode(), false);
-    if (!bus->driverOnline() || !bus->servoOnline()) {
+    if (!bus->driverOnline()) {
       mode->changeMode(MODE_IDLE);
       bus->heartbeat(MODE_IDLE, false);
-      return httpd_resp_send_err(r, HTTPD_503_SERVICE_UNAVAILABLE,
-                                 "Controller acknowledgement failed");
+      httpd_resp_set_status(r, "503 Service Unavailable");
+      httpd_resp_set_type(r, "text/plain");
+      return httpd_resp_sendstr(r, "Controller acknowledgement failed");
     }
   } else if (has(body, "\"action\":\"drive\"")) {
     char *c = strstr(body, "\"command\"");

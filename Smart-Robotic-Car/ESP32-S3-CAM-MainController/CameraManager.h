@@ -1,5 +1,7 @@
 #pragma once
 #include <esp_camera.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 class CameraManager {
 public:
   bool begin();

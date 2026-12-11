@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 #define UNO_DRIVER_I2C_SDA 1
 #define UNO_DRIVER_I2C_SCL 41
 #define UNO_SERVO_I2C_SDA 38
