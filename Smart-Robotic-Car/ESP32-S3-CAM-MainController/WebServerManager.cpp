@@ -8,6 +8,7 @@ UltrasonicSensors *WebServerManager::sensors;
 AutoDriving *WebServerManager::automatic;
 CameraManager *WebServerManager::camera;
 bool WebServerManager::cameraOk = false;
+SemaphoreHandle_t WebServerManager::peripheralMutex = nullptr;
 unsigned long WebServerManager::lastControlAt = 0;
 bool WebServerManager::begin(ModeManager &m, I2CManager &b,
                              UltrasonicSensors &s, AutoDriving &a, CameraManager &cam) {
@@ -17,6 +18,8 @@ bool WebServerManager::begin(ModeManager &m, I2CManager &b,
   automatic = &a;
   camera = &cam;
   cameraOk = cam.ready();
+  if (!peripheralMutex)
+    peripheralMutex = xSemaphoreCreateMutex();
   httpd_config_t c = HTTPD_DEFAULT_CONFIG();
   c.max_uri_handlers = 8;
   if (httpd_start(&server, &c) != ESP_OK)
@@ -79,13 +82,63 @@ static int jsonNumber(const char *b, const char *key, int fallback) {
   p = strchr(p, ':');
   return p ? atoi(p + 1) : fallback;
 }
+bool WebServerManager::setCameraActive(bool enabled) {
+  if (!peripheralMutex ||
+      xSemaphoreTake(peripheralMutex, pdMS_TO_TICKS(2000)) != pdTRUE)
+    return false;
+  bool result = true;
+  if (enabled) {
+    bus->endServo();
+    delay(20);
+    cameraOk = camera->begin();
+    result = cameraOk;
+  } else {
+    result = camera->end();
+    cameraOk = camera->ready();
+  }
+  xSemaphoreGive(peripheralMutex);
+  return result;
+}
+bool WebServerManager::setServoActive(bool enabled) {
+  if (!peripheralMutex ||
+      xSemaphoreTake(peripheralMutex, pdMS_TO_TICKS(2000)) != pdTRUE)
+    return false;
+  bool result = true;
+  if (enabled) {
+    if (!camera->end()) {
+      result = false;
+    } else {
+      cameraOk = false;
+      delay(20);
+      result = bus->beginServo();
+    }
+  } else {
+    bus->endServo();
+  }
+  xSemaphoreGive(peripheralMutex);
+  return result;
+}
 esp_err_t WebServerManager::command(httpd_req_t *r) {
   char body[192] = {};
   int length = min((int)r->content_len, (int)sizeof(body) - 1);
   if (httpd_req_recv(r, body, length) <= 0)
     return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid body");
   lastControlAt = millis();
-  if (has(body, "\"action\":\"estop\"")) {
+  if (has(body, "\"action\":\"camera-power\"")) {
+    bool enabled = has(body, "\"enabled\":true");
+    if (!setCameraActive(enabled)) {
+      httpd_resp_set_status(r, "503 Service Unavailable");
+      httpd_resp_set_type(r, "text/plain");
+      return httpd_resp_sendstr(r, "Camera state change failed");
+    }
+  } else if (has(body, "\"action\":\"servo-power\"")) {
+    bool enabled = has(body, "\"enabled\":true");
+    if (!setServoActive(enabled)) {
+      httpd_resp_set_status(r, "503 Service Unavailable");
+      httpd_resp_set_type(r, "text/plain");
+      return httpd_resp_sendstr(r, "Servo I2C state change failed");
+    }
+  } else if (has(body, "\"action\":\"estop\"")) {
     mode->emergencyStop();
     automatic->setEnabled(false);
     bus->emergencyStop();
@@ -164,15 +217,18 @@ esp_err_t WebServerManager::command(httpd_req_t *r) {
   return httpd_resp_sendstr(r, "{\"ok\":true}");
 }
 esp_err_t WebServerManager::status(httpd_req_t *r) {
-  char json[256];
+  char json[320];
   auto f = sensors->front(), b = sensors->rear();
   snprintf(json, sizeof(json),
            "{\"mode\":%u,\"armed\":%s,\"estop\":%s,\"driver\":%s,\"servo\":%s,"
-           "\"camera\":%s,\"front\":%.1f,\"rear\":%.1f}",
+           "\"camera\":%s,\"cameraActive\":%s,\"servoActive\":%s,"
+           "\"front\":%.1f,\"rear\":%.1f}",
            mode->mode(), mode->isArmed() ? "true" : "false",
            mode->isEmergencyStopped() ? "true" : "false",
            bus->driverOnline() ? "true" : "false",
            bus->servoOnline() ? "true" : "false", cameraOk ? "true" : "false",
+           camera->ready() ? "true" : "false",
+           bus->servoActive() ? "true" : "false",
            f.valid ? f.centimeters : -1, b.valid ? b.centimeters : -1);
   httpd_resp_set_type(r, "application/json");
   httpd_resp_set_hdr(r, "Cache-Control", "no-store");

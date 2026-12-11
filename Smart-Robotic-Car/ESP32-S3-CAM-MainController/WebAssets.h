@@ -31,9 +31,10 @@ button, select, input { font: inherit; }
 button, select { min-height: 46px; }
 button { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); color: var(--text); font-weight: 700; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 button:active { background: #20344c; transform: scale(.98); }
+button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .app-shell { width: min(100%, 1180px); margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom)); }
-.app-header, .header-actions, .section-heading, .select-action, .system-actions, .camera-actions, .camera-settings-title { display: flex; align-items: center; }
+.app-header, .header-actions, .section-heading, .select-action, .system-actions, .camera-actions, .camera-settings-title, .peripheral-actions { display: flex; align-items: center; }
 .app-header { justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .header-actions { gap: 8px; }
 .screen-rotation { min-height: 38px; padding: 0 12px; font-size: .75rem; }
@@ -96,6 +97,7 @@ section { min-width: 0; border: 1px solid var(--border); border-radius: 18px; ba
 .danger { border-color: #991b1b; background: #b91c1c; color: #fff; }
 .danger-soft { border-color: #7f1d1d; background: var(--danger-dark); color: #fca5a5; }
 .compact { min-height: 38px; padding: 0 14px; font-size: .82rem; }
+.peripheral-actions { gap: 7px; }
 .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
 .status-item { border: 1px solid var(--border); border-radius: 11px; background: #0b1726; padding: 9px; }
 .status-item span { display: block; color: var(--muted); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
@@ -274,7 +276,10 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
         <section class="servo-card">
           <div class="section-heading">
             <div><p class="eyebrow">CAMERA MOUNT</p><h2>Servo control</h2></div>
-            <button id="home" class="compact">Home</button>
+            <div class="peripheral-actions">
+              <button id="toggleServo" class="compact primary">Enable servo</button>
+              <button id="home" class="compact">Home</button>
+            </div>
           </div>
           <div class="control-pad" aria-label="Servo controls">
             <button data-servo="U" class="up">Up</button><button data-servo="L" class="left">Left</button>
@@ -349,6 +354,13 @@ const send = (action, data = {}) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, ...data }),
   });
+const requireOk = async (response) => {
+  if (response.ok) return response;
+  throw new Error((await response.text()) || "Controller rejected the request");
+};
+const readStatus = () => fetch("/api/status").then(requireOk).then((r) => r.json());
+const showControlError = (error) =>
+  alert(error instanceof Error ? error.message : "Controller request failed");
 const drive = (command) =>
   send("drive", { command, speed: +byId("speed").value });
 const servo = (command) => send("servo", { command });
@@ -357,7 +369,7 @@ byId("arm").onclick = () => send("arm");
 byId("disarm").onclick = () => send("disarm");
 byId("estop").onclick = () => send("estop");
 byId("reset").onclick = () => send("reset-estop");
-byId("home").onclick = () => send("home");
+byId("home").onclick = () => send("home").then(requireOk).catch(showControlError);
 byId("speed").oninput = (e) =>
   (byId("speedValue").textContent = e.target.value);
 document.querySelectorAll("[data-drive]").forEach((button) => {
@@ -393,11 +405,41 @@ onkeyup = (e) => {
   if (keys[e.key.toLowerCase()]) drive("S");
 };
 byId("camera").crossOrigin = "anonymous";
-byId("startStream").onclick = () =>
-  (byId("camera").src = `http://${location.hostname}:81/stream`);
-byId("stopStream").onclick = () => {
+const stopStreamView = () => {
   stopDetection();
   byId("camera").removeAttribute("src");
+};
+byId("startStream").onclick = async () => {
+  try {
+    const state = await readStatus();
+    if (state.servoActive &&
+        !confirm("Servo is active. Turn off Servo and start Camera?")) return;
+    await send("camera-power", { enabled: true }).then(requireOk);
+    byId("camera").src = `http://${location.hostname}:81/stream`;
+  } catch (error) {
+    showControlError(error);
+  }
+};
+byId("stopStream").onclick = async () => {
+  stopStreamView();
+  try {
+    await send("camera-power", { enabled: false }).then(requireOk);
+  } catch (error) {
+    showControlError(error);
+  }
+};
+byId("toggleServo").onclick = async () => {
+  try {
+    const state = await readStatus();
+    const enabled = !state.servoActive;
+    if (enabled && state.cameraActive &&
+        !confirm("Camera is active. Turn off Camera and enable Servo?")) return;
+    if (enabled)
+      stopStreamView();
+    await send("servo-power", { enabled }).then(requireOk);
+  } catch (error) {
+    showControlError(error);
+  }
 };
 let cameraRotation = 0;
 const updateCameraRotation = () => {
@@ -622,14 +664,21 @@ setInterval(
           ["Front", `${s.front} cm`, true],
           ["Rear", `${s.rear} cm`, true],
           ["Motor", s.driver ? "ONLINE" : "OFFLINE", s.driver],
-          ["Servo", s.servo ? "ONLINE" : "OFFLINE", s.servo],
-          ["Camera", s.camera ? "ONLINE" : "ERROR", s.camera],
+          ["Servo", s.servoActive ? (s.servo ? "ONLINE" : "ERROR") : "OFF", !s.servoActive || s.servo],
+          ["Camera", s.cameraActive ? (s.camera ? "ONLINE" : "ERROR") : "OFF", !s.cameraActive || s.camera],
         ]
           .map(
             ([label, value, ok]) =>
               `<div class="status-item"><span>${label}</span><strong class="${ok ? "ok" : "error"}">${value}</strong></div>`,
           )
           .join("");
+        byId("toggleServo").textContent = s.servoActive ? "Disable servo" : "Enable servo";
+        byId("toggleServo").classList.toggle("primary", !s.servoActive);
+        byId("home").disabled = !s.servoActive;
+        document.querySelectorAll("[data-servo]").forEach((button) =>
+          (button.disabled = !s.servoActive));
+        byId("startStream").disabled = s.cameraActive;
+        byId("stopStream").disabled = !s.cameraActive;
       })
       .catch(() => {
         byId("connectionBadge").textContent = "Disconnected";

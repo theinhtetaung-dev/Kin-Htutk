@@ -39,13 +39,11 @@ void setup() {
   i2c.begin();
   distances.begin();
   automaticDriving.begin();
-  bool cameraReady = camera.begin();
   startNetwork();
-  if (cameraReady)
-    stream.begin(camera);
+  stream.begin(camera);
   web.begin(modes, i2c, distances, automaticDriving, camera);
   i2c.emergencyStop();
-  Serial.println(cameraReady ? F("CAMERA READY") : F("CAMERA ERROR"));
+  Serial.println(F("Motor I2C ready; camera and servo are off"));
 }
 void loop() {
   distances.update();
