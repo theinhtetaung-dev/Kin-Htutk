@@ -21,9 +21,9 @@ void MotorControl::runMotor(uint8_t index, int8_t direction,
 void MotorControl::drive(DriveCommand command, uint8_t speedValue) {
   int8_t left = 0, right = 0;
   if (command == DRIVE_FORWARD)
-    left = right = 1;
-  else if (command == DRIVE_BACKWARD)
     left = right = -1;
+  else if (command == DRIVE_BACKWARD)
+    left = right = 1;
   else if (command == DRIVE_LEFT) {
     left = -1;
     right = 1;
