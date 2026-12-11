@@ -117,6 +117,7 @@ const processingContext = processingCanvas.getContext("2d", { willReadFrequently
 const overlay = byId("detectionOverlay");
 const overlayContext = overlay.getContext("2d");
 let detectionTimer = 0;
+const minimumFoundConfidence = 50;
 const parseColor = (hex) => [
   parseInt(hex.slice(1, 3), 16),
   parseInt(hex.slice(3, 5), 16),
@@ -220,13 +221,17 @@ const analyzeFrame = () => {
         const geometryScore = Math.max(0, 100 - Math.abs(fill - idealFill) * 180 - Math.abs(1 - ratio) * 100);
         return { ...component, size, fill, confidence: Math.round((component.score + geometryScore) / 2), shapeMatch };
       })
-      .filter((component) => component.shapeMatch && component.size >= minimumSize)
+      .filter((component) =>
+        component.shapeMatch &&
+        component.size >= minimumSize &&
+        component.confidence > minimumFoundConfidence,
+      )
       .sort((a, b) => b.confidence - a.confidence || b.area - a.area);
     const result = byId("detectionResult");
     if (!matches.length) {
       clearDetectionOverlay();
       result.className = "detection-result";
-      result.textContent = `No valid ${targetShape} found (minimum ${minimumSize} px).`;
+      result.textContent = `No ${targetShape} over ${minimumFoundConfidence}% match quality found (minimum ${minimumSize} px).`;
       return;
     }
     const match = matches[0];
