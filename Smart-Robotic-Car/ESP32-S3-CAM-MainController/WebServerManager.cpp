@@ -1,24 +1,152 @@
-#include <Arduino.h>
 #include "WebServerManager.h"
-#include "WebAssets.h"
 #include "Config.h"
-ModeManager*WebServerManager::mode;I2CManager*WebServerManager::bus;UltrasonicSensors*WebServerManager::sensors;AutoDriving*WebServerManager::automatic;bool WebServerManager::cameraOk=false;unsigned long WebServerManager::lastControlAt=0;
-bool WebServerManager::begin(ModeManager&m,I2CManager&b,UltrasonicSensors&s,AutoDriving&a,bool ready){mode=&m;bus=&b;sensors=&s;automatic=&a;cameraOk=ready;httpd_config_t c=HTTPD_DEFAULT_CONFIG();c.max_uri_handlers=8;if(httpd_start(&server,&c)!=ESP_OK)return false;httpd_uri_t u={};u.uri="/";u.method=HTTP_GET;u.handler=root;httpd_register_uri_handler(server,&u);u.uri="/api/command";u.method=HTTP_POST;u.handler=command;httpd_register_uri_handler(server,&u);u.uri="/api/status";u.method=HTTP_GET;u.handler=status;httpd_register_uri_handler(server,&u);u.uri="/api/stop";u.method=HTTP_POST;u.handler=stop;return httpd_register_uri_handler(server,&u)==ESP_OK;}
-esp_err_t WebServerManager::root(httpd_req_t*r){httpd_resp_set_type(r,"text/html");return httpd_resp_send(r,INDEX_HTML,HTTPD_RESP_USE_STRLEN);}
-static bool has(const char*b,const char*v){return strstr(b,v)!=nullptr;}
-static int jsonNumber(const char*b,const char*key,int fallback){const char*p=strstr(b,key);if(!p)return fallback;p=strchr(p,':');return p?atoi(p+1):fallback;}
-esp_err_t WebServerManager::command(httpd_req_t*r){char body[192]={};int length=min((int)r->content_len,(int)sizeof(body)-1);if(httpd_req_recv(r,body,length)<=0)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Invalid body");lastControlAt=millis();
-  if(has(body,"\"action\":\"estop\"")){mode->emergencyStop();automatic->setEnabled(false);bus->emergencyStop();}
-  else if(has(body,"\"action\":\"reset-estop\"")){mode->clearEmergencyStop();bus->sendDrive(MODE_IDLE,false,DRIVE_STOP,0);bus->sendServo(MODE_IDLE,false,0,0);}
-  else if(has(body,"\"action\":\"disarm\"")){mode->disarm();automatic->setEnabled(false);bus->sendDrive(mode->mode(),false,DRIVE_STOP,0);bus->sendServo(mode->mode(),false,0,0);}
-  else if(has(body,"\"action\":\"arm\"")){mode->arm();}
-  else if(has(body,"\"action\":\"mode\"")){int value=jsonNumber(body,"\"value\"",0);bus->sendDrive(MODE_IDLE,false,DRIVE_STOP,0);bus->sendServo(MODE_IDLE,false,0,0);automatic->setEnabled(false);if(!mode->changeMode((OperatingMode)value))return httpd_resp_send_err(r,HTTPD_409_CONFLICT,"Mode rejected");bus->heartbeat(mode->mode(),false);if(!bus->driverOnline()||!bus->servoOnline()){mode->changeMode(MODE_IDLE);bus->heartbeat(MODE_IDLE,false);return httpd_resp_send_err(r,HTTPD_503_SERVICE_UNAVAILABLE,"Controller acknowledgement failed");}}
-  else if(has(body,"\"action\":\"drive\"")){char*c=strstr(body,"\"command\"");c=c?strchr(c,':'):nullptr;c=c?strchr(c,'\"'):nullptr;char value=c?c[1]:'S';DriveCommand d=value=='F'?DRIVE_FORWARD:value=='B'?DRIVE_BACKWARD:value=='L'?DRIVE_LEFT:value=='R'?DRIVE_RIGHT:DRIVE_STOP;if(mode->mode()!=MODE_WEB||!mode->isArmed())d=DRIVE_STOP;bus->sendDrive(mode->mode(),mode->isArmed(),d,constrain(jsonNumber(body,"\"speed\"",0),0,255));}
-  else if(has(body,"\"action\":\"servo\"")){char*c=strstr(body,"\"command\"");c=c?strchr(c,':'):nullptr;c=c?strchr(c,'\"'):nullptr;char value=c?c[1]:'S';int8_t pan=value=='L'?-1:value=='R'?1:0,tilt=value=='U'?1:value=='D'?-1:0;if(mode->mode()!=MODE_WEB||!mode->isArmed())pan=tilt=0;bus->sendServo(mode->mode(),mode->isArmed(),pan,tilt);}
-  else if(has(body,"\"action\":\"home\"")){bus->sendServo(mode->mode(),mode->isArmed(),0,0,true);}
-  else if(!has(body,"\"action\":\"heartbeat\""))return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Unknown action");
-  httpd_resp_set_type(r,"application/json");return httpd_resp_sendstr(r,"{\"ok\":true}");}
-esp_err_t WebServerManager::status(httpd_req_t*r){char json[256];auto f=sensors->front(),b=sensors->rear();snprintf(json,sizeof(json),"{\"mode\":%u,\"armed\":%s,\"estop\":%s,\"driver\":%s,\"servo\":%s,\"camera\":%s,\"front\":%.1f,\"rear\":%.1f}",mode->mode(),mode->isArmed()?"true":"false",mode->isEmergencyStopped()?"true":"false",bus->driverOnline()?"true":"false",bus->servoOnline()?"true":"false",cameraOk?"true":"false",f.valid?f.centimeters:-1,b.valid?b.centimeters:-1);httpd_resp_set_type(r,"application/json");httpd_resp_set_hdr(r,"Cache-Control","no-store");return httpd_resp_sendstr(r,json);}
-esp_err_t WebServerManager::stop(httpd_req_t*r){bus->sendDrive(mode->mode(),false,DRIVE_STOP,0);bus->sendServo(mode->mode(),false,0,0);mode->disarm();return httpd_resp_sendstr(r,"OK");}
-void WebServerManager::enforceTimeout(){if(mode->mode()==MODE_WEB&&mode->isArmed()&&millis()-lastControlAt>WEB_TIMEOUT_MS){mode->disarm();bus->sendDrive(MODE_WEB,false,DRIVE_STOP,0);bus->sendServo(MODE_WEB,false,0,0);}}
-
+#include "WebAssets.h"
+#include <Arduino.h>
+ModeManager *WebServerManager::mode;
+I2CManager *WebServerManager::bus;
+UltrasonicSensors *WebServerManager::sensors;
+AutoDriving *WebServerManager::automatic;
+bool WebServerManager::cameraOk = false;
+unsigned long WebServerManager::lastControlAt = 0;
+bool WebServerManager::begin(ModeManager &m, I2CManager &b,
+                             UltrasonicSensors &s, AutoDriving &a, bool ready) {
+  mode = &m;
+  bus = &b;
+  sensors = &s;
+  automatic = &a;
+  cameraOk = ready;
+  httpd_config_t c = HTTPD_DEFAULT_CONFIG();
+  c.max_uri_handlers = 8;
+  if (httpd_start(&server, &c) != ESP_OK)
+    return false;
+  httpd_uri_t u = {};
+  u.uri = "/";
+  u.method = HTTP_GET;
+  u.handler = root;
+  httpd_register_uri_handler(server, &u);
+  u.uri = "/api/command";
+  u.method = HTTP_POST;
+  u.handler = command;
+  httpd_register_uri_handler(server, &u);
+  u.uri = "/api/status";
+  u.method = HTTP_GET;
+  u.handler = status;
+  httpd_register_uri_handler(server, &u);
+  u.uri = "/api/stop";
+  u.method = HTTP_POST;
+  u.handler = stop;
+  return httpd_register_uri_handler(server, &u) == ESP_OK;
+}
+esp_err_t WebServerManager::root(httpd_req_t *r) {
+  httpd_resp_set_type(r, "text/html");
+  return httpd_resp_send(r, INDEX_HTML, HTTPD_RESP_USE_STRLEN);
+}
+static bool has(const char *b, const char *v) {
+  return strstr(b, v) != nullptr;
+}
+static int jsonNumber(const char *b, const char *key, int fallback) {
+  const char *p = strstr(b, key);
+  if (!p)
+    return fallback;
+  p = strchr(p, ':');
+  return p ? atoi(p + 1) : fallback;
+}
+esp_err_t WebServerManager::command(httpd_req_t *r) {
+  char body[192] = {};
+  int length = min((int)r->content_len, (int)sizeof(body) - 1);
+  if (httpd_req_recv(r, body, length) <= 0)
+    return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid body");
+  lastControlAt = millis();
+  if (has(body, "\"action\":\"estop\"")) {
+    mode->emergencyStop();
+    automatic->setEnabled(false);
+    bus->emergencyStop();
+  } else if (has(body, "\"action\":\"reset-estop\"")) {
+    mode->clearEmergencyStop();
+    bus->sendDrive(MODE_IDLE, false, DRIVE_STOP, 0);
+    bus->sendServo(MODE_IDLE, false, 0, 0);
+  } else if (has(body, "\"action\":\"disarm\"")) {
+    mode->disarm();
+    automatic->setEnabled(false);
+    bus->sendDrive(mode->mode(), false, DRIVE_STOP, 0);
+    bus->sendServo(mode->mode(), false, 0, 0);
+  } else if (has(body, "\"action\":\"arm\"")) {
+    mode->arm();
+  } else if (has(body, "\"action\":\"mode\"")) {
+    int value = jsonNumber(body, "\"value\"", 0);
+    bus->sendDrive(MODE_IDLE, false, DRIVE_STOP, 0);
+    bus->sendServo(MODE_IDLE, false, 0, 0);
+    automatic->setEnabled(false);
+    if (!mode->changeMode((OperatingMode)value))
+      return httpd_resp_send_err(r, HTTPD_409_CONFLICT, "Mode rejected");
+    bus->heartbeat(mode->mode(), false);
+    if (!bus->driverOnline() || !bus->servoOnline()) {
+      mode->changeMode(MODE_IDLE);
+      bus->heartbeat(MODE_IDLE, false);
+      return httpd_resp_send_err(r, HTTPD_503_SERVICE_UNAVAILABLE,
+                                 "Controller acknowledgement failed");
+    }
+  } else if (has(body, "\"action\":\"drive\"")) {
+    char *c = strstr(body, "\"command\"");
+    c = c ? strchr(c, ':') : nullptr;
+    c = c ? strchr(c, '\"') : nullptr;
+    char value = c ? c[1] : 'S';
+    DriveCommand d = value == 'F'   ? DRIVE_FORWARD
+                     : value == 'B' ? DRIVE_BACKWARD
+                     : value == 'L' ? DRIVE_LEFT
+                     : value == 'R' ? DRIVE_RIGHT
+                                    : DRIVE_STOP;
+    if (mode->mode() != MODE_WEB || !mode->isArmed())
+      d = DRIVE_STOP;
+    bus->sendDrive(mode->mode(), mode->isArmed(), d,
+                   constrain(jsonNumber(body, "\"speed\"", 0), 0, 255));
+  } else if (has(body, "\"action\":\"servo\"")) {
+    char *c = strstr(body, "\"command\"");
+    c = c ? strchr(c, ':') : nullptr;
+    c = c ? strchr(c, '\"') : nullptr;
+    char value = c ? c[1] : 'S';
+    int8_t pan = value == 'L'   ? -1
+                 : value == 'R' ? 1
+                                : 0,
+           tilt = value == 'U'   ? 1
+                  : value == 'D' ? -1
+                                 : 0;
+    if (mode->mode() != MODE_WEB || !mode->isArmed())
+      pan = tilt = 0;
+    bus->sendServo(mode->mode(), mode->isArmed(), pan, tilt);
+  } else if (has(body, "\"action\":\"home\"")) {
+    bus->sendServo(mode->mode(), mode->isArmed(), 0, 0, true);
+  } else if (!has(body, "\"action\":\"heartbeat\""))
+    return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Unknown action");
+  httpd_resp_set_type(r, "application/json");
+  return httpd_resp_sendstr(r, "{\"ok\":true}");
+}
+esp_err_t WebServerManager::status(httpd_req_t *r) {
+  char json[256];
+  auto f = sensors->front(), b = sensors->rear();
+  snprintf(json, sizeof(json),
+           "{\"mode\":%u,\"armed\":%s,\"estop\":%s,\"driver\":%s,\"servo\":%s,"
+           "\"camera\":%s,\"front\":%.1f,\"rear\":%.1f}",
+           mode->mode(), mode->isArmed() ? "true" : "false",
+           mode->isEmergencyStopped() ? "true" : "false",
+           bus->driverOnline() ? "true" : "false",
+           bus->servoOnline() ? "true" : "false", cameraOk ? "true" : "false",
+           f.valid ? f.centimeters : -1, b.valid ? b.centimeters : -1);
+  httpd_resp_set_type(r, "application/json");
+  httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+  return httpd_resp_sendstr(r, json);
+}
+esp_err_t WebServerManager::stop(httpd_req_t *r) {
+  bus->sendDrive(mode->mode(), false, DRIVE_STOP, 0);
+  bus->sendServo(mode->mode(), false, 0, 0);
+  mode->disarm();
+  return httpd_resp_sendstr(r, "OK");
+}
+void WebServerManager::enforceTimeout() {
+  if (mode->mode() == MODE_WEB && mode->isArmed() &&
+      millis() - lastControlAt > WEB_TIMEOUT_MS) {
+    mode->disarm();
+    bus->sendDrive(MODE_WEB, false, DRIVE_STOP, 0);
+    bus->sendServo(MODE_WEB, false, 0, 0);
+  }
+}

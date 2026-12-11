@@ -6,4 +6,3 @@ constexpr bool MOTOR_1_INVERTED = false;
 constexpr bool MOTOR_2_INVERTED = true;
 constexpr bool MOTOR_3_INVERTED = false;
 constexpr bool MOTOR_4_INVERTED = true;
-

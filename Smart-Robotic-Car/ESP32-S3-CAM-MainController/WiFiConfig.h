@@ -10,4 +10,3 @@
 enum NetworkMode { NETWORK_ACCESS_POINT, NETWORK_STATION };
 constexpr NetworkMode NETWORK_MODE = NETWORK_ACCESS_POINT;
 constexpr const char *WIFI_AP_SSID = "Smart-Robot-Car";
-

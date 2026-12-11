@@ -6,4 +6,3 @@ constexpr int CALIBRATION_SAMPLES = 100;
 constexpr int MOVE_THRESHOLD = 5000;
 constexpr int STOP_THRESHOLD = 3000;
 constexpr unsigned long SEND_INTERVAL_MS = 30;
-

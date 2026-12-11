@@ -289,32 +289,36 @@ Signal connections:
 |---|---|
 | GPIO1 | A1 |
 | GPIO41 | A2 |
-| GPIO42 | A3 |
-| GPIO47 | A4 |
-| GPIO21 | A5 |
-| GPIO14 | A6 |
+| GPIO38 | A3 |
+| GPIO39 | A4 |
+| GPIO42 | A5 |
+| GPIO47 | A6 |
+| GPIO21 | A7 |
+| GPIO14 | A8 |
 
 High-voltage side:
 
 | Level Converter | Connection |
 |---|---|
-| B1 | Arduino Uno 1 A4 and Arduino Uno 2 A4 |
-| B2 | Arduino Uno 1 A5 and Arduino Uno 2 A5 |
-| B3 | Front ultrasonic TRIG |
-| B4 | Front ultrasonic ECHO |
-| B5 | Rear ultrasonic TRIG |
-| B6 | Rear ultrasonic ECHO |
+| B1 | Arduino Uno 1 A4 (SDA) |
+| B2 | Arduino Uno 1 A5 (SCL) |
+| B3 | Arduino Uno 2 A4 (SDA) |
+| B4 | Arduino Uno 2 A5 (SCL) |
+| B5 | Front ultrasonic TRIG |
+| B6 | Front ultrasonic ECHO |
+| B7 | Rear ultrasonic TRIG |
+| B8 | Rear ultrasonic ECHO |
 
 Therefore, the requested ESP32 peripheral pin configuration is:
 
-- I2C SDA = GPIO1
-- I2C SCL = GPIO41
+- Uno 1 I2C SDA = GPIO1
+- Uno 1 I2C SCL = GPIO41
+- Uno 2 I2C SDA = GPIO38
+- Uno 2 I2C SCL = GPIO39
 - Front TRIG = GPIO42
 - Front ECHO = GPIO47
 - Rear TRIG = GPIO21
 - Rear ECHO = GPIO14
-
-Channels A7/B7 and A8/B8 are unused.
 
 All components share a common ground.
 
@@ -1356,8 +1360,10 @@ Use the following complete GPIO allocation.
 | Camera VSYNC | 6 |
 | Camera HREF | 7 |
 | Camera PCLK | 13 |
-| Arduino I2C SDA | 1 |
-| Arduino I2C SCL | 41 |
+| Uno 1 motor I2C SDA | 1 |
+| Uno 1 motor I2C SCL | 41 |
+| Uno 2 servo I2C SDA | 38 |
+| Uno 2 servo I2C SCL | 39 |
 | Front Ultrasonic TRIG | 42 |
 | Front Ultrasonic ECHO | 47 |
 | Rear Ultrasonic TRIG | 21 |
@@ -1370,8 +1376,10 @@ There are no duplicate GPIO assignments between the provided camera configuratio
 Keep all peripheral settings in `Config.h`.
 
 ```cpp
-#define ARDUINO_I2C_SDA       1
-#define ARDUINO_I2C_SCL       41
+#define UNO_DRIVER_I2C_SDA    1
+#define UNO_DRIVER_I2C_SCL    41
+#define UNO_SERVO_I2C_SDA     38
+#define UNO_SERVO_I2C_SCL     39
 
 #define FRONT_TRIG_PIN        42
 #define FRONT_ECHO_PIN        47
@@ -1382,7 +1390,7 @@ Keep all peripheral settings in `Config.h`.
 #define UNO_DRIVER_ADDRESS    0x08
 #define UNO_SERVO_ADDRESS     0x09
 
-#define I2C_CLOCK_HZ          100000
+#define I2C_CLOCK_HZ          10000
 ```
 
 Do not silently change these connections.
