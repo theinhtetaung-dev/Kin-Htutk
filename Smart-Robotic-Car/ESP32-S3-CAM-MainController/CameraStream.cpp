@@ -18,6 +18,8 @@ esp_err_t CameraStream::streamHandler(httpd_req_t *r) {
   static const char *boundary = "\r\n--frame\r\n";
   char header[80];
   httpd_resp_set_type(r, type);
+  httpd_resp_set_hdr(r, "Access-Control-Allow-Origin", "*");
+  httpd_resp_set_hdr(r, "Cache-Control", "no-store");
   while (true) {
     camera_fb_t *f = manager->acquire(200);
     if (!f)

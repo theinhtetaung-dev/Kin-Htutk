@@ -33,6 +33,7 @@
           </div>
           <div id="cameraViewport" class="camera-viewport">
             <img id="camera" alt="Camera connection is not active" />
+            <canvas id="detectionOverlay" aria-hidden="true"></canvas>
             <span class="camera-placeholder">Camera stream is stopped</span>
           </div>
           <div class="camera-actions">
@@ -50,6 +51,21 @@
               <option value="xga">1024 × 768</option>
             </select>
           </div>
+        </section>
+        <section class="detection-card">
+          <div class="section-heading">
+            <div><p class="eyebrow">IMAGE PROCESSING</p><h2>Shape detection</h2></div>
+            <span id="detectionBadge" class="detection-badge">Stopped</span>
+          </div>
+          <div class="detection-form">
+            <label>Shape<select id="targetShape"><option value="circle">Circle</option><option value="square">Square</option></select></label>
+            <label>Minimum size (px)<input id="targetSize" type="number" min="5" max="1024" value="40" inputmode="numeric" /></label>
+            <label>Color<input id="targetColor" type="color" value="#ff0000" /></label>
+            <label>Tolerance <output id="toleranceValue">45</output><input id="colorTolerance" type="range" min="5" max="150" value="45" /></label>
+          </div>
+          <p class="detection-help">Objects equal to or larger than the minimum size are valid.</p>
+          <div class="detection-actions"><button id="startDetection" class="primary">Start detection</button><button id="stopDetection">Stop</button></div>
+          <div id="detectionResult" class="detection-result" role="status" aria-live="polite">Choose the target settings and start detection.</div>
         </section>
         <section class="drive-card">
           <div class="section-heading">
