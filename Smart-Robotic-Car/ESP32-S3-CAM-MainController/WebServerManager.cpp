@@ -8,8 +8,10 @@ UltrasonicSensors *WebServerManager::sensors;
 AutoDriving *WebServerManager::automatic;
 CameraManager *WebServerManager::camera;
 bool WebServerManager::cameraOk = false;
+bool WebServerManager::automaticServoActive = false;
 SemaphoreHandle_t WebServerManager::peripheralMutex = nullptr;
 unsigned long WebServerManager::lastControlAt = 0;
+unsigned long WebServerManager::lastAutomaticServoAttemptAt = 0;
 bool WebServerManager::begin(ModeManager &m, I2CManager &b,
                              UltrasonicSensors &s, AutoDriving &a, CameraManager &cam) {
   mode = &m;
@@ -117,6 +119,22 @@ bool WebServerManager::setServoActive(bool enabled) {
   }
   xSemaphoreGive(peripheralMutex);
   return result;
+}
+void WebServerManager::updateAutomaticMode(bool active) {
+  if (active) {
+    if (automaticServoActive && bus->servoActive())
+      return;
+    unsigned long now = millis();
+    if (now - lastAutomaticServoAttemptAt < 1000)
+      return;
+    lastAutomaticServoAttemptAt = now;
+    automaticServoActive = setServoActive(true);
+    return;
+  }
+  if (automaticServoActive) {
+    setServoActive(false);
+    automaticServoActive = false;
+  }
 }
 esp_err_t WebServerManager::command(httpd_req_t *r) {
   char body[192] = {};

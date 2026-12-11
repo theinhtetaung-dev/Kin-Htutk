@@ -48,6 +48,7 @@ void setup() {
 void loop() {
   distances.update();
   web.enforceTimeout();
+  web.updateAutomaticMode(modes.mode() == MODE_AUTO);
   if (modes.mode() == MODE_AUTO) {
     automaticDriving.setEnabled(modes.isArmed());
     automaticDriving.update(distances, i2c, modes.isArmed());

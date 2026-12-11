@@ -65,6 +65,7 @@ void applyPacket() {
     armed = false;
     neutralRequired = true;
     stopMovement();
+    mount.home();
   }
   if (emergencyStopped && packet.type == MSG_COMMAND && !packet.armed &&
       packet.primary == 0 && packet.secondary == 0)
@@ -137,6 +138,10 @@ void loop() {
     neutralRequired = true;
     stopMovement();
   }
-  if (armed)
-    mount.update(panDirection, tiltDirection);
+  if (armed) {
+    if (activeMode == MODE_AUTO)
+      mount.updateAuto();
+    else
+      mount.update(panDirection, tiltDirection);
+  }
 }

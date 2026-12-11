@@ -10,6 +10,7 @@ public:
   bool begin(ModeManager &m, I2CManager &b, UltrasonicSensors &s,
              AutoDriving &a, CameraManager &camera);
   void enforceTimeout();
+  void updateAutomaticMode(bool active);
 
 private:
   static esp_err_t root(httpd_req_t *);
@@ -27,7 +28,9 @@ private:
   static AutoDriving *automatic;
   static CameraManager *camera;
   static bool cameraOk;
+  static bool automaticServoActive;
   static SemaphoreHandle_t peripheralMutex;
   static unsigned long lastControlAt;
+  static unsigned long lastAutomaticServoAttemptAt;
   httpd_handle_t server = nullptr;
 };

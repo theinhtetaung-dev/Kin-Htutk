@@ -13,6 +13,13 @@
 #define I2C_CLOCK_HZ 10000
 constexpr unsigned long HEARTBEAT_INTERVAL_MS = 200;
 constexpr unsigned long WEB_TIMEOUT_MS = 700;
-constexpr float OBSTACLE_DISTANCE_CM = 30.0F;
-constexpr float CLEAR_DISTANCE_CM = 40.0F;
-constexpr uint8_t AUTO_SPEED = 120;
+constexpr float AUTO_STOP_DISTANCE_CM = 10.0F;
+constexpr float AUTO_SLOWDOWN_DISTANCE_CM = 40.0F;
+constexpr uint8_t AUTO_CRUISE_SPEED = 120;
+constexpr uint8_t AUTO_TURN_SPEED = 100;
+constexpr uint8_t AUTO_ACCELERATION_STEP = 6;
+constexpr unsigned long AUTO_COMMAND_INTERVAL_MS = 50;
+constexpr unsigned long AUTO_DIRECTION_PAUSE_MS = 300;
+constexpr unsigned long AUTO_REVERSE_DURATION_MS = 1000;
+// Calibrate this value on the real floor until a timed pivot is one full turn.
+constexpr unsigned long AUTO_FULL_TURN_DURATION_MS = 2400;
