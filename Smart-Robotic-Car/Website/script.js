@@ -51,18 +51,48 @@ onkeyup = (e) => {
 byId("startStream").onclick = () =>
   (byId("camera").src = `http://${location.hostname}:81/stream`);
 byId("stopStream").onclick = () => byId("camera").removeAttribute("src");
-byId("fullScreen").onclick = () => byId("camera").requestFullscreen();
+let cameraRotation = 0;
+const updateCameraRotation = () => {
+  const sideways = cameraRotation % 180 !== 0;
+  byId("camera").style.transform =
+    `rotate(${cameraRotation}deg) scale(${sideways ? 0.5625 : 1})`;
+  byId("rotationValue").textContent = `${cameraRotation}°`;
+};
+byId("rotateCamera").onclick = () => {
+  cameraRotation = (cameraRotation + 90) % 360;
+  updateCameraRotation();
+};
+byId("fullScreen").onclick = () =>
+  byId("cameraViewport").requestFullscreen();
 setInterval(() => send("heartbeat"), 250);
 setInterval(
   () =>
     fetch("/api/status")
       .then((r) => r.json())
-      .then(
-        (s) =>
-          (byId("status").innerHTML =
-            `Mode: ${s.mode} | ${s.armed ? "ARMED" : "DISARMED"}<br>Front: ${s.front} cm | Rear: ${s.rear} cm<br>Motor: ${s.driver ? "ONLINE" : "OFFLINE"} | Servo: ${s.servo ? "ONLINE" : "OFFLINE"}<br>Camera: ${s.camera ? "ONLINE" : "ERROR"}`),
-      )
-      .catch(() => (byId("status").textContent = "Disconnected")),
+      .then((s) => {
+        byId("connectionBadge").textContent = "Connected";
+        byId("connectionBadge").className = "connection-badge online";
+        byId("status").innerHTML = [
+          ["Mode", s.mode, true],
+          ["Safety", s.armed ? "ARMED" : "DISARMED", !s.armed],
+          ["Front", `${s.front} cm`, true],
+          ["Rear", `${s.rear} cm`, true],
+          ["Motor", s.driver ? "ONLINE" : "OFFLINE", s.driver],
+          ["Servo", s.servo ? "ONLINE" : "OFFLINE", s.servo],
+          ["Camera", s.camera ? "ONLINE" : "ERROR", s.camera],
+        ]
+          .map(
+            ([label, value, ok]) =>
+              `<div class="status-item"><span>${label}</span><strong class="${ok ? "ok" : "error"}">${value}</strong></div>`,
+          )
+          .join("");
+      })
+      .catch(() => {
+        byId("connectionBadge").textContent = "Disconnected";
+        byId("connectionBadge").className = "connection-badge offline";
+        byId("status").innerHTML =
+          '<span class="status-message">Controller is disconnected</span>';
+      }),
   500,
 );
 document.addEventListener("visibilitychange", () => {

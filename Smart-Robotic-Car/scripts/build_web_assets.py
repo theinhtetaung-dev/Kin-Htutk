@@ -1,12 +1,27 @@
 from pathlib import Path
+import re
 
 root = Path(__file__).resolve().parents[1]
 website = root / "Website"
 html = (website / "index.html").read_text(encoding="utf-8")
 css = (website / "style.css").read_text(encoding="utf-8")
 js = (website / "script.js").read_text(encoding="utf-8")
-html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
-html = html.replace('<script src="script.js"></script>', f"<script>{js}</script>")
+html, css_replacements = re.subn(
+    r'<link\s+rel=["\']stylesheet["\']\s+href=["\']style\.css["\']\s*/?>',
+    f"<style>{css}</style>",
+    html,
+    count=1,
+    flags=re.IGNORECASE,
+)
+html, js_replacements = re.subn(
+    r'<script\s+src=["\']script\.js["\']\s*>\s*</script>',
+    f"<script>{js}</script>",
+    html,
+    count=1,
+    flags=re.IGNORECASE,
+)
+if css_replacements != 1 or js_replacements != 1:
+    raise SystemExit("Could not find the expected CSS and JavaScript asset tags")
 if ")HTML\"" in html:
     raise SystemExit("The page contains the raw-string terminator )HTML\"")
 output = (

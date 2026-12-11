@@ -1,64 +1,77 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#07111f" />
     <title>Smart Robotic Car</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <h1>Smart Robotic Car</h1>
-    <p class="notice">
-      Local control only. Keep a physical power disconnect within reach.
-    </p>
-    <main>
-      <section>
-        <h2>System</h2>
-        <p id="status">Connecting...</p>
-        <select id="mode">
-          <option value="1">Manual</option>
-          <option value="2">Automatic</option>
-          <option value="3">Web</option>
-        </select>
-        <button id="setMode">Set mode</button>
-        <button id="arm">Arm</button>
-        <button id="disarm">Disarm</button>
-        <button id="estop" class="danger">Emergency stop</button>
-        <button id="reset">Reset stop</button>
-      </section>
-      <section>
-        <h2>Drive</h2>
-        <label
-          >Speed: <output id="speedValue">120</output
-          ><input id="speed" type="range" min="0" max="255" value="120"
-        /></label>
-        <div class="pad">
-          <button data-drive="F">Forward</button><br />
-          <button data-drive="L">Left</button>
-          <button data-drive="S">Stop</button>
-          <button data-drive="R">Right</button><br />
-          <button data-drive="B">Back</button>
-        </div>
-      </section>
-      <section>
-        <h2>Servo control</h2>
-        <div class="pad">
-          <button data-servo="U">Up</button><br />
-          <button data-servo="L">Left</button>
-          <button data-servo="S">Stop</button>
-          <button data-servo="R">Right</button><br />
-          <button data-servo="D">Down</button>
-        </div>
-        <button id="home">Home</button>
-      </section>
-      <section>
-        <h2>Fixed live camera</h2>
-        <img id="camera" alt="Camera connection is not active" />
-        <button id="startStream">Start stream</button>
-        <button id="stopStream">Stop stream</button>
-        <button id="fullScreen">Full screen</button>
-      </section>
-    </main>
+    <div class="app-shell">
+      <header class="app-header">
+        <div><p class="eyebrow">REMOTE CONTROL</p><h1>Smart Robotic Car</h1></div>
+        <span id="connectionBadge" class="connection-badge">Connecting</span>
+      </header>
+      <p class="notice">Local control only. Keep a physical power disconnect within reach.</p>
+      <main>
+        <section class="camera-card">
+          <div class="section-heading">
+            <div><p class="eyebrow">LIVE FEED</p><h2>Camera</h2></div>
+            <output id="rotationValue" class="rotation-value">0°</output>
+          </div>
+          <div id="cameraViewport" class="camera-viewport">
+            <img id="camera" alt="Camera connection is not active" />
+            <span class="camera-placeholder">Camera stream is stopped</span>
+          </div>
+          <div class="camera-actions">
+            <button id="startStream" class="primary">Start</button>
+            <button id="stopStream">Stop</button>
+            <button id="rotateCamera" aria-label="Rotate camera view 90 degrees">Rotate</button>
+            <button id="fullScreen">Full screen</button>
+          </div>
+        </section>
+        <section class="system-card">
+          <div class="section-heading"><div><p class="eyebrow">VEHICLE</p><h2>System</h2></div></div>
+          <div id="status" class="status-grid" aria-live="polite"><span class="status-message">Connecting...</span></div>
+          <div class="mode-row">
+            <label for="mode">Driving mode</label>
+            <div class="select-action">
+              <select id="mode"><option value="1">Manual</option><option value="2">Automatic</option><option value="3">Web</option></select>
+              <button id="setMode" class="primary">Apply</button>
+            </div>
+          </div>
+          <div class="system-actions">
+            <button id="arm" class="success">Arm</button><button id="disarm">Disarm</button>
+            <button id="reset">Reset stop</button><button id="estop" class="danger">Emergency stop</button>
+          </div>
+        </section>
+        <section>
+          <div class="section-heading">
+            <div><p class="eyebrow">MOVEMENT</p><h2>Drive</h2></div>
+            <output id="speedValue" class="speed-value">120</output>
+          </div>
+          <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
+          <div class="control-pad" aria-label="Drive controls">
+            <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
+            <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
+            <button data-drive="B" class="down">Back</button>
+          </div>
+        </section>
+        <section>
+          <div class="section-heading">
+            <div><p class="eyebrow">CAMERA MOUNT</p><h2>Servo control</h2></div>
+            <button id="home" class="compact">Home</button>
+          </div>
+          <div class="control-pad" aria-label="Servo controls">
+            <button data-servo="U" class="up">Up</button><button data-servo="L" class="left">Left</button>
+            <button data-servo="S" class="center">Stop</button><button data-servo="R" class="right">Right</button>
+            <button data-servo="D" class="down">Down</button>
+          </div>
+        </section>
+      </main>
+      <footer>Smart Robotic Car Controller</footer>
+    </div>
     <script src="script.js"></script>
   </body>
 </html>
