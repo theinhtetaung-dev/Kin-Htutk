@@ -21,5 +21,7 @@ constexpr uint8_t AUTO_ACCELERATION_STEP = 6;
 constexpr unsigned long AUTO_COMMAND_INTERVAL_MS = 50;
 constexpr unsigned long AUTO_DIRECTION_PAUSE_MS = 300;
 constexpr unsigned long AUTO_REVERSE_DURATION_MS = 1000;
-// Calibrate this value on the real floor until a timed pivot is one full turn.
-constexpr unsigned long AUTO_FULL_TURN_DURATION_MS = 2400;
+constexpr unsigned long AUTO_FORWARD_MIN_DURATION_MS = 1500;
+constexpr unsigned long AUTO_FORWARD_MAX_DURATION_MS = 4500;
+constexpr unsigned long AUTO_TURN_MIN_DURATION_MS = 300;
+constexpr unsigned long AUTO_TURN_MAX_DURATION_MS = 1100;

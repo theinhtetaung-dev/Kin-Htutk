@@ -10,7 +10,6 @@ public:
 
 private:
   bool enabled = false;
-  bool nextTurnLeft = true;
   enum State {
     STOPPED,
     MOVING_FORWARD,
@@ -20,10 +19,12 @@ private:
   } state = STOPPED;
   uint8_t currentSpeed = 0;
   unsigned long stateSince = 0;
+  unsigned long stateDurationMs = 0;
   unsigned long lastCommandAt = 0;
 
   void enterState(State nextState);
-  void beginNextTurn();
+  void beginRandomForward();
+  void beginRandomTurn();
   uint8_t safeSpeed(float distance) const;
   uint8_t accelerateToward(uint8_t targetSpeed);
 };

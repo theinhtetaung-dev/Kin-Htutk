@@ -1,12 +1,15 @@
 #include "AutoDriving.h"
 #include "Config.h"
+#include <esp_system.h>
 
 void AutoDriving::begin() {
   enabled = false;
   state = STOPPED;
   currentSpeed = 0;
   stateSince = millis();
+  stateDurationMs = 0;
   lastCommandAt = 0;
+  randomSeed(esp_random());
 }
 
 void AutoDriving::setEnabled(bool value) {
@@ -15,6 +18,7 @@ void AutoDriving::setEnabled(bool value) {
   enabled = value;
   currentSpeed = 0;
   stateSince = millis();
+  stateDurationMs = 0;
   state = STOPPED;
 }
 
@@ -24,9 +28,16 @@ void AutoDriving::enterState(State nextState) {
   currentSpeed = 0;
 }
 
-void AutoDriving::beginNextTurn() {
-  enterState(nextTurnLeft ? TURNING_LEFT : TURNING_RIGHT);
-  nextTurnLeft = !nextTurnLeft;
+void AutoDriving::beginRandomForward() {
+  enterState(MOVING_FORWARD);
+  stateDurationMs = random(AUTO_FORWARD_MIN_DURATION_MS,
+                           AUTO_FORWARD_MAX_DURATION_MS + 1);
+}
+
+void AutoDriving::beginRandomTurn() {
+  enterState(random(2) == 0 ? TURNING_LEFT : TURNING_RIGHT);
+  stateDurationMs = random(AUTO_TURN_MIN_DURATION_MS,
+                           AUTO_TURN_MAX_DURATION_MS + 1);
 }
 
 uint8_t AutoDriving::safeSpeed(float distance) const {
@@ -65,7 +76,7 @@ void AutoDriving::update(UltrasonicSensors &s, I2CManager &bus, bool armed) {
   }
 
   if (state == STOPPED) {
-    enterState(MOVING_FORWARD);
+    beginRandomForward();
     bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
     return;
   }
@@ -74,6 +85,11 @@ void AutoDriving::update(UltrasonicSensors &s, I2CManager &bus, bool armed) {
     uint8_t targetSpeed = safeSpeed(front.centimeters);
     if (targetSpeed == 0) {
       enterState(MOVING_BACKWARD);
+      bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
+      return;
+    }
+    if (now - stateSince >= stateDurationMs) {
+      beginRandomTurn();
       bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
       return;
     }
@@ -90,7 +106,7 @@ void AutoDriving::update(UltrasonicSensors &s, I2CManager &bus, bool armed) {
     }
     if (rear.centimeters <= AUTO_STOP_DISTANCE_CM ||
         elapsed >= AUTO_DIRECTION_PAUSE_MS + AUTO_REVERSE_DURATION_MS) {
-      beginNextTurn();
+      beginRandomTurn();
       bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
       return;
     }
@@ -105,8 +121,8 @@ void AutoDriving::update(UltrasonicSensors &s, I2CManager &bus, bool armed) {
       bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
       return;
     }
-    if (elapsed >= AUTO_DIRECTION_PAUSE_MS + AUTO_FULL_TURN_DURATION_MS) {
-      enterState(MOVING_FORWARD);
+    if (elapsed >= AUTO_DIRECTION_PAUSE_MS + stateDurationMs) {
+      beginRandomForward();
       bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
       return;
     }
