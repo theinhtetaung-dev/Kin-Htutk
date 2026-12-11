@@ -1,12 +1,22 @@
 #pragma once
 extern const char INDEX_HTML[] PROGMEM;
+extern const char WEB_MANIFEST[] PROGMEM;
+extern const char SERVICE_WORKER[] PROGMEM;
+extern const char APP_ICON[] PROGMEM;
 const char INDEX_HTML[] PROGMEM=R"HTML(<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#07111f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Robot Car" />
     <title>Smart Robotic Car</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/app-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/app-icon.svg" />
     <style>:root {
   color-scheme: dark;
   font: 16px/1.4 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -203,6 +213,11 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
       <footer>Smart Robotic Car Controller</footer>
     </div>
     <script>const byId = (id) => document.getElementById(id);
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () =>
+    navigator.serviceWorker.register("/sw.js").catch(() => {}),
+  );
+}
 const send = (action, data = {}) =>
   fetch("/api/command", {
     method: "POST",
@@ -343,3 +358,72 @@ onbeforeunload = () => navigator.sendBeacon("/api/stop", "");
   </body>
 </html>
 )HTML";
+const char WEB_MANIFEST[] PROGMEM=R"MANIFEST({
+  "name": "Smart Robotic Car Controller",
+  "short_name": "Robot Car",
+  "description": "Local camera and driving controller for the Smart Robotic Car.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+)MANIFEST";
+const char SERVICE_WORKER[] PROGMEM=R"SERVICE_WORKER(const CACHE_NAME = "robot-car-controller-v1";
+const APP_SHELL = ["/", "/manifest.webmanifest", "/app-icon.svg"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      ),
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.pathname.startsWith("/api/")) return;
+
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+          return response;
+        })
+        .catch(() => caches.match("/")),
+    );
+    return;
+  }
+
+  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+});
+)SERVICE_WORKER";
+const char APP_ICON[] PROGMEM=R"ICON(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#07111f"/>
+  <path d="M135 196h242l49 97v91H86v-91l49-97Z" fill="#17263a" stroke="#22d3ee" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M173 196l31-68h104l31 68" fill="none" stroke="#67e8f9" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="167" cy="384" r="42" fill="#eef6ff" stroke="#07111f" stroke-width="18"/>
+  <circle cx="345" cy="384" r="42" fill="#eef6ff" stroke="#07111f" stroke-width="18"/>
+  <circle cx="168" cy="277" r="25" fill="#86efac"/>
+  <circle cx="344" cy="277" r="25" fill="#86efac"/>
+</svg>
+)ICON";

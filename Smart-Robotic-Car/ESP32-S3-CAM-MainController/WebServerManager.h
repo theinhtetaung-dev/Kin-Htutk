@@ -13,6 +13,9 @@ public:
 
 private:
   static esp_err_t root(httpd_req_t *);
+  static esp_err_t manifest(httpd_req_t *);
+  static esp_err_t serviceWorker(httpd_req_t *);
+  static esp_err_t appIcon(httpd_req_t *);
   static esp_err_t command(httpd_req_t *);
   static esp_err_t status(httpd_req_t *);
   static esp_err_t stop(httpd_req_t *);

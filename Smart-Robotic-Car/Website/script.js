@@ -1,4 +1,9 @@
 const byId = (id) => document.getElementById(id);
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () =>
+    navigator.serviceWorker.register("/sw.js").catch(() => {}),
+  );
+}
 const send = (action, data = {}) =>
   fetch("/api/command", {
     method: "POST",

@@ -26,6 +26,15 @@ bool WebServerManager::begin(ModeManager &m, I2CManager &b,
   u.method = HTTP_GET;
   u.handler = root;
   httpd_register_uri_handler(server, &u);
+  u.uri = "/manifest.webmanifest";
+  u.handler = manifest;
+  httpd_register_uri_handler(server, &u);
+  u.uri = "/sw.js";
+  u.handler = serviceWorker;
+  httpd_register_uri_handler(server, &u);
+  u.uri = "/app-icon.svg";
+  u.handler = appIcon;
+  httpd_register_uri_handler(server, &u);
   u.uri = "/api/command";
   u.method = HTTP_POST;
   u.handler = command;
@@ -41,7 +50,24 @@ bool WebServerManager::begin(ModeManager &m, I2CManager &b,
 }
 esp_err_t WebServerManager::root(httpd_req_t *r) {
   httpd_resp_set_type(r, "text/html");
+  httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
   return httpd_resp_send(r, INDEX_HTML, HTTPD_RESP_USE_STRLEN);
+}
+esp_err_t WebServerManager::manifest(httpd_req_t *r) {
+  httpd_resp_set_type(r, "application/manifest+json");
+  httpd_resp_set_hdr(r, "Cache-Control", "public, max-age=3600");
+  return httpd_resp_send(r, WEB_MANIFEST, HTTPD_RESP_USE_STRLEN);
+}
+esp_err_t WebServerManager::serviceWorker(httpd_req_t *r) {
+  httpd_resp_set_type(r, "application/javascript");
+  httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
+  httpd_resp_set_hdr(r, "Service-Worker-Allowed", "/");
+  return httpd_resp_send(r, SERVICE_WORKER, HTTPD_RESP_USE_STRLEN);
+}
+esp_err_t WebServerManager::appIcon(httpd_req_t *r) {
+  httpd_resp_set_type(r, "image/svg+xml");
+  httpd_resp_set_hdr(r, "Cache-Control", "public, max-age=86400");
+  return httpd_resp_send(r, APP_ICON, HTTPD_RESP_USE_STRLEN);
 }
 static bool has(const char *b, const char *v) {
   return strstr(b, v) != nullptr;
