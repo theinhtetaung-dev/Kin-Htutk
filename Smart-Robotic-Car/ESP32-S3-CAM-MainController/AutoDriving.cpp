@@ -104,8 +104,11 @@ void AutoDriving::update(UltrasonicSensors &s, I2CManager &bus, bool armed) {
       bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
       return;
     }
-    if (rear.centimeters <= AUTO_STOP_DISTANCE_CM ||
-        elapsed >= AUTO_DIRECTION_PAUSE_MS + AUTO_REVERSE_DURATION_MS) {
+    bool frontIsClear = front.centimeters >= AUTO_REVERSE_CLEARANCE_CM;
+    bool rearIsBlocked = rear.centimeters <= AUTO_STOP_DISTANCE_CM;
+    bool reverseTimedOut =
+        elapsed >= AUTO_DIRECTION_PAUSE_MS + AUTO_REVERSE_MAX_DURATION_MS;
+    if (frontIsClear || rearIsBlocked || reverseTimedOut) {
       beginRandomTurn();
       bus.sendDrive(MODE_AUTO, true, DRIVE_STOP, 0);
       return;
