@@ -1,4 +1,4 @@
-const CACHE_NAME = "robot-car-controller-v1";
+const CACHE_NAME = "robot-car-controller-v2";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/app-icon.svg"];
 
 self.addEventListener("install", (event) => {

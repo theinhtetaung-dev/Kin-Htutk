@@ -15,6 +15,20 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <div id="installPrompt" class="install-prompt" role="dialog" aria-modal="true" aria-labelledby="installTitle" hidden>
+      <div class="install-prompt-card">
+        <img src="/app-icon.svg" alt="" width="64" height="64" />
+        <div class="install-prompt-copy">
+          <p class="eyebrow">INSTALL APP</p>
+          <h2 id="installTitle">Add Robot Car to your device</h2>
+          <p id="installMessage">Install the controller for quick access and a full-screen app experience.</p>
+        </div>
+        <div class="install-prompt-actions">
+          <button id="dismissInstall">Not now</button>
+          <button id="installApp" class="primary">Install app</button>
+        </div>
+      </div>
+    </div>
     <div class="app-shell">
       <header class="app-header">
         <div><p class="eyebrow">REMOTE CONTROL</p><h1>Smart Robotic Car</h1></div>
@@ -29,27 +43,45 @@
         <section class="camera-card">
           <div class="section-heading">
             <div><p class="eyebrow">LIVE FEED</p><h2>Camera</h2></div>
-            <output id="rotationValue" class="rotation-value">0°</output>
+            <details class="camera-settings">
+              <summary aria-label="Open camera settings">⚙ Settings</summary>
+              <div class="camera-settings-panel">
+                <div class="camera-settings-title"><strong>Camera settings</strong><output id="rotationValue" class="rotation-value">0°</output></div>
+                <div class="camera-actions">
+                  <button id="startStream" class="primary">Start</button>
+                  <button id="stopStream">Stop</button>
+                  <button id="rotateCamera" aria-label="Rotate camera view 90 degrees">Rotate</button>
+                  <button id="fullScreen">Full screen</button>
+                </div>
+                <label class="resolution-row" for="cameraResolution"><span>Camera resolution</span>
+                  <select id="cameraResolution">
+                    <option value="qvga">320 × 240</option>
+                    <option value="vga">640 × 480</option>
+                    <option value="svga">800 × 600</option>
+                    <option value="xga">1024 × 768</option>
+                  </select>
+                </label>
+              </div>
+            </details>
           </div>
           <div id="cameraViewport" class="camera-viewport">
             <img id="camera" alt="Camera connection is not active" />
             <canvas id="detectionOverlay" aria-hidden="true"></canvas>
             <span class="camera-placeholder">Camera stream is stopped</span>
           </div>
-          <div class="camera-actions">
-            <button id="startStream" class="primary">Start</button>
-            <button id="stopStream">Stop</button>
-            <button id="rotateCamera" aria-label="Rotate camera view 90 degrees">Rotate</button>
-            <button id="fullScreen">Full screen</button>
-          </div>
-          <div class="resolution-row">
-            <label for="cameraResolution">Camera resolution</label>
-            <select id="cameraResolution">
-              <option value="qvga">320 × 240</option>
-              <option value="vga">640 × 480</option>
-              <option value="svga">800 × 600</option>
-              <option value="xga">1024 × 768</option>
-            </select>
+          <div class="embedded-drive">
+            <div class="embedded-drive-settings">
+              <div class="section-heading">
+                <div><p class="eyebrow">MOVEMENT</p><h2>Driver control</h2></div>
+                <output id="speedValue" class="speed-value">120</output>
+              </div>
+              <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
+            </div>
+            <div class="control-pad" aria-label="Drive controls">
+              <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
+              <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
+              <button data-drive="B" class="down">Back</button>
+            </div>
           </div>
         </section>
         <section class="detection-card">
@@ -66,18 +98,6 @@
           <p class="detection-help">Objects equal to or larger than the minimum size are valid.</p>
           <div class="detection-actions"><button id="startDetection" class="primary">Start detection</button><button id="stopDetection">Stop</button></div>
           <div id="detectionResult" class="detection-result" role="status" aria-live="polite">Choose the target settings and start detection.</div>
-        </section>
-        <section class="drive-card">
-          <div class="section-heading">
-            <div><p class="eyebrow">MOVEMENT</p><h2>Driver control</h2></div>
-            <output id="speedValue" class="speed-value">120</output>
-          </div>
-          <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
-          <div class="control-pad" aria-label="Drive controls">
-            <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
-            <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
-            <button data-drive="B" class="down">Back</button>
-          </div>
         </section>
         <section class="system-card">
           <div class="section-heading"><div><p class="eyebrow">VEHICLE</p><h2>System</h2></div></div>

@@ -26,17 +26,26 @@ const char INDEX_HTML[] PROGMEM=R"HTML(<!doctype html>
 }
 * { box-sizing: border-box; }
 body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
+body.install-prompt-open { overflow: hidden; }
 button, select, input { font: inherit; }
 button, select { min-height: 46px; }
 button { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); color: var(--text); font-weight: 700; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 button:active { background: #20344c; transform: scale(.98); }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .app-shell { width: min(100%, 1180px); margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom)); }
-.app-header, .header-actions, .section-heading, .select-action, .system-actions, .camera-actions { display: flex; align-items: center; }
+.app-header, .header-actions, .section-heading, .select-action, .system-actions, .camera-actions, .camera-settings-title { display: flex; align-items: center; }
 .app-header { justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .header-actions { gap: 8px; }
 .screen-rotation { min-height: 38px; padding: 0 12px; font-size: .75rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.install-prompt[hidden] { display: none; }
+.install-prompt { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #020617cc; padding: 18px; backdrop-filter: blur(8px); }
+.install-prompt-card { width: min(100%, 430px); display: grid; grid-template-columns: 64px 1fr; gap: 14px; border: 1px solid #31506b; border-radius: 20px; background: var(--surface); padding: 18px; box-shadow: 0 24px 70px #000c; }
+.install-prompt-card img { border-radius: 16px; }
+.install-prompt-copy h2 { margin-bottom: 6px; }
+.install-prompt-copy > p:last-child { color: var(--muted); font-size: .82rem; }
+.install-prompt-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.install-prompt-actions button { padding: 0 12px; }
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(1.45rem, 5vw, 2rem); letter-spacing: -.04em; }
 h2 { font-size: 1.1rem; letter-spacing: -.02em; }
@@ -48,6 +57,7 @@ h2 { font-size: 1.1rem; letter-spacing: -.02em; }
 main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, .75fr); gap: 14px; align-items: start; }
 section { min-width: 0; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); padding: 15px; box-shadow: 0 10px 24px #00000033; }
 .section-heading { justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.camera-card { position: relative; }
 .system-card { grid-column: 1; }
 .servo-card { grid-column: 2; }
 .camera-viewport { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #1e3a4b; border-radius: 14px; background: #020617; }
@@ -55,10 +65,19 @@ section { min-width: 0; border: 1px solid var(--border); border-radius: 18px; ba
 .camera-viewport img:not([src]) { display: none; }
 .camera-viewport canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; transition: transform .2s ease; }
 .camera-placeholder { position: absolute; color: #52677d; font-size: .8rem; }
-.camera-actions { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.camera-actions button { flex: 1 1 100px; padding: 0 12px; }
-.resolution-row { display: grid; grid-template-columns: 1fr minmax(150px, 210px); align-items: center; gap: 12px; margin-top: 10px; }
-.resolution-row label { color: var(--muted); font-size: .78rem; font-weight: 700; }
+.camera-settings { position: relative; z-index: 5; }
+.camera-settings summary { min-height: 38px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); color: var(--text); padding: 0 12px; font-size: .78rem; font-weight: 800; cursor: pointer; list-style: none; }
+.camera-settings summary::-webkit-details-marker { display: none; }
+.camera-settings[open] summary { border-color: #0e7490; color: #67e8f9; }
+.camera-settings-panel { position: absolute; top: calc(100% + 8px); right: 0; width: min(330px, calc(100vw - 42px)); border: 1px solid var(--border); border-radius: 14px; background: #0b1726; padding: 12px; box-shadow: 0 16px 36px #000a; }
+.camera-settings-title { justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: .82rem; }
+.camera-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.camera-actions button { padding: 0 10px; }
+.resolution-row { display: grid; gap: 6px; margin-top: 10px; color: var(--muted); font-size: .75rem; font-weight: 700; }
+.resolution-row select { width: 100%; }
+.embedded-drive { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .8fr); align-items: center; gap: 18px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+.embedded-drive .section-heading { margin-bottom: 9px; }
+.embedded-drive .speed-control input { margin-bottom: 0; }
 .detection-card { grid-column: 1; }
 .detection-badge { border: 1px solid var(--border); border-radius: 999px; color: var(--muted); padding: 7px 11px; font-size: .75rem; font-weight: 800; }
 .detection-badge.active { border-color: #166534; color: #86efac; }
@@ -103,19 +122,21 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
 @media (max-width: 620px) {
   .app-shell { padding-left: 10px; padding-right: 10px; }
   main { grid-template-columns: 1fr; } .camera-card, .detection-card, .system-card { grid-column: auto; }
+  .embedded-drive { grid-template-columns: 1fr; gap: 10px; }
   .detection-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   section { border-radius: 16px; padding: 13px; } .status-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {
   main { grid-template-columns: 1fr; }
-  .camera-card, .detection-card, .drive-card, .system-card, .servo-card { grid-column: auto; }
+  .camera-card, .detection-card, .system-card, .servo-card { grid-column: auto; }
 }
 @media (max-width: 380px) {
+  .install-prompt-card { grid-template-columns: 52px 1fr; padding: 15px; }
+  .install-prompt-card img { width: 52px; height: 52px; }
   .header-actions { gap: 5px; }
   .screen-rotation { max-width: 88px; padding: 0 7px; font-size: .68rem; }
   .connection-badge { max-width: 94px; overflow: hidden; text-overflow: ellipsis; }
-  .camera-actions button { flex-basis: 42%; }
-  .resolution-row { grid-template-columns: 1fr; gap: 6px; }
+  .camera-settings summary { padding: 0 9px; }
 }
 @media (orientation: landscape) and (max-width: 950px) and (max-height: 600px) {
   .app-shell {
@@ -131,17 +152,17 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
   main { grid-template-columns: minmax(0, 1.45fr) minmax(250px, .85fr); gap: 8px; }
   section { padding: 10px; border-radius: 14px; }
   .camera-card { grid-column: 1; }
-  .drive-card { grid-column: 2; }
   .system-card { grid-column: 1; }
   .detection-card { grid-column: 1; }
   .servo-card { grid-column: 2; }
   .section-heading { margin-bottom: 8px; }
   h2 { font-size: .95rem; }
   .camera-viewport { border-radius: 10px; }
-  .camera-actions { flex-wrap: nowrap; gap: 5px; margin-top: 6px; }
-  .camera-actions button { flex: 1 1 0; min-height: 40px; padding: 0 5px; font-size: .7rem; }
-  .resolution-row { grid-template-columns: auto minmax(130px, 165px); gap: 8px; margin-top: 6px; }
+  .camera-actions { gap: 5px; }
+  .camera-actions button { min-height: 40px; padding: 0 5px; font-size: .7rem; }
+  .resolution-row { gap: 5px; margin-top: 7px; }
   .resolution-row select { min-height: 40px; font-size: .75rem; }
+  .embedded-drive { grid-template-columns: minmax(0, 1fr) minmax(210px, .8fr); gap: 10px; margin-top: 8px; padding-top: 8px; }
   .speed-control input { margin-bottom: 8px; }
   .control-pad { grid-template: repeat(3, 48px) / repeat(3, minmax(0, 68px)); gap: 6px; }
   .control-pad button { min-height: 48px; font-size: .72rem; }
@@ -151,6 +172,20 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
 </style>
   </head>
   <body>
+    <div id="installPrompt" class="install-prompt" role="dialog" aria-modal="true" aria-labelledby="installTitle" hidden>
+      <div class="install-prompt-card">
+        <img src="/app-icon.svg" alt="" width="64" height="64" />
+        <div class="install-prompt-copy">
+          <p class="eyebrow">INSTALL APP</p>
+          <h2 id="installTitle">Add Robot Car to your device</h2>
+          <p id="installMessage">Install the controller for quick access and a full-screen app experience.</p>
+        </div>
+        <div class="install-prompt-actions">
+          <button id="dismissInstall">Not now</button>
+          <button id="installApp" class="primary">Install app</button>
+        </div>
+      </div>
+    </div>
     <div class="app-shell">
       <header class="app-header">
         <div><p class="eyebrow">REMOTE CONTROL</p><h1>Smart Robotic Car</h1></div>
@@ -165,27 +200,45 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
         <section class="camera-card">
           <div class="section-heading">
             <div><p class="eyebrow">LIVE FEED</p><h2>Camera</h2></div>
-            <output id="rotationValue" class="rotation-value">0°</output>
+            <details class="camera-settings">
+              <summary aria-label="Open camera settings">⚙ Settings</summary>
+              <div class="camera-settings-panel">
+                <div class="camera-settings-title"><strong>Camera settings</strong><output id="rotationValue" class="rotation-value">0°</output></div>
+                <div class="camera-actions">
+                  <button id="startStream" class="primary">Start</button>
+                  <button id="stopStream">Stop</button>
+                  <button id="rotateCamera" aria-label="Rotate camera view 90 degrees">Rotate</button>
+                  <button id="fullScreen">Full screen</button>
+                </div>
+                <label class="resolution-row" for="cameraResolution"><span>Camera resolution</span>
+                  <select id="cameraResolution">
+                    <option value="qvga">320 × 240</option>
+                    <option value="vga">640 × 480</option>
+                    <option value="svga">800 × 600</option>
+                    <option value="xga">1024 × 768</option>
+                  </select>
+                </label>
+              </div>
+            </details>
           </div>
           <div id="cameraViewport" class="camera-viewport">
             <img id="camera" alt="Camera connection is not active" />
             <canvas id="detectionOverlay" aria-hidden="true"></canvas>
             <span class="camera-placeholder">Camera stream is stopped</span>
           </div>
-          <div class="camera-actions">
-            <button id="startStream" class="primary">Start</button>
-            <button id="stopStream">Stop</button>
-            <button id="rotateCamera" aria-label="Rotate camera view 90 degrees">Rotate</button>
-            <button id="fullScreen">Full screen</button>
-          </div>
-          <div class="resolution-row">
-            <label for="cameraResolution">Camera resolution</label>
-            <select id="cameraResolution">
-              <option value="qvga">320 × 240</option>
-              <option value="vga">640 × 480</option>
-              <option value="svga">800 × 600</option>
-              <option value="xga">1024 × 768</option>
-            </select>
+          <div class="embedded-drive">
+            <div class="embedded-drive-settings">
+              <div class="section-heading">
+                <div><p class="eyebrow">MOVEMENT</p><h2>Driver control</h2></div>
+                <output id="speedValue" class="speed-value">120</output>
+              </div>
+              <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
+            </div>
+            <div class="control-pad" aria-label="Drive controls">
+              <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
+              <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
+              <button data-drive="B" class="down">Back</button>
+            </div>
           </div>
         </section>
         <section class="detection-card">
@@ -202,18 +255,6 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
           <p class="detection-help">Objects equal to or larger than the minimum size are valid.</p>
           <div class="detection-actions"><button id="startDetection" class="primary">Start detection</button><button id="stopDetection">Stop</button></div>
           <div id="detectionResult" class="detection-result" role="status" aria-live="polite">Choose the target settings and start detection.</div>
-        </section>
-        <section class="drive-card">
-          <div class="section-heading">
-            <div><p class="eyebrow">MOVEMENT</p><h2>Driver control</h2></div>
-            <output id="speedValue" class="speed-value">120</output>
-          </div>
-          <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
-          <div class="control-pad" aria-label="Drive controls">
-            <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
-            <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
-            <button data-drive="B" class="down">Back</button>
-          </div>
         </section>
         <section class="system-card">
           <div class="section-heading"><div><p class="eyebrow">VEHICLE</p><h2>System</h2></div></div>
@@ -245,6 +286,58 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
       <footer>Smart Robotic Car Controller</footer>
     </div>
     <script>const byId = (id) => document.getElementById(id);
+let deferredInstallPrompt = null;
+const isInstalledApp = () =>
+  matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIosDevice = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const hideInstallPrompt = () => {
+  byId("installPrompt").hidden = true;
+  document.body.classList.remove("install-prompt-open");
+};
+const showInstallPrompt = () => {
+  if (isInstalledApp() || localStorage.getItem("installPromptSeen")) return;
+  if (isIosDevice()) {
+    byId("installMessage").textContent =
+      "Tap Share, then choose Add to Home Screen to install the controller.";
+    byId("installApp").textContent = "Got it";
+  } else if (!window.isSecureContext) {
+    byId("installMessage").textContent =
+      "Open your browser menu and choose Add to Home screen. Native installation requires a secure HTTPS connection.";
+    byId("installApp").textContent = "Got it";
+  }
+  byId("installPrompt").hidden = false;
+  document.body.classList.add("install-prompt-open");
+};
+addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  byId("installMessage").textContent =
+    "Install the controller for quick access and a full-screen app experience.";
+  byId("installApp").textContent = "Install app";
+});
+addEventListener("appinstalled", () => {
+  localStorage.setItem("installPromptSeen", "installed");
+  hideInstallPrompt();
+  deferredInstallPrompt = null;
+});
+addEventListener("DOMContentLoaded", () => setTimeout(showInstallPrompt, 400));
+byId("dismissInstall").onclick = () => {
+  localStorage.setItem("installPromptSeen", "dismissed");
+  hideInstallPrompt();
+};
+byId("installApp").onclick = async () => {
+  if (!deferredInstallPrompt) {
+    localStorage.setItem("installPromptSeen", "instructions-shown");
+    hideInstallPrompt();
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  if (choice.outcome === "accepted")
+    localStorage.setItem("installPromptSeen", "installed");
+  hideInstallPrompt();
+  deferredInstallPrompt = null;
+};
 if ("serviceWorker" in navigator) {
   addEventListener("load", () =>
     navigator.serviceWorker.register("/sw.js").catch(() => {}),
@@ -557,11 +650,16 @@ onbeforeunload = () => navigator.sendBeacon("/api/stop", "");
 const char WEB_MANIFEST[] PROGMEM=R"MANIFEST({
   "name": "Smart Robotic Car Controller",
   "short_name": "Robot Car",
+  "id": "/",
   "description": "Local camera and driving controller for the Smart Robotic Car.",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
+  "categories": ["utilities", "education"],
+  "prefer_related_applications": false,
   "background_color": "#07111f",
   "theme_color": "#07111f",
   "icons": [
@@ -574,7 +672,7 @@ const char WEB_MANIFEST[] PROGMEM=R"MANIFEST({
   ]
 }
 )MANIFEST";
-const char SERVICE_WORKER[] PROGMEM=R"SERVICE_WORKER(const CACHE_NAME = "robot-car-controller-v1";
+const char SERVICE_WORKER[] PROGMEM=R"SERVICE_WORKER(const CACHE_NAME = "robot-car-controller-v2";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/app-icon.svg"];
 
 self.addEventListener("install", (event) => {

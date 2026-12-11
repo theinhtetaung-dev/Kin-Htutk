@@ -1,11 +1,16 @@
 {
   "name": "Smart Robotic Car Controller",
   "short_name": "Robot Car",
+  "id": "/",
   "description": "Local camera and driving controller for the Smart Robotic Car.",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
+  "categories": ["utilities", "education"],
+  "prefer_related_applications": false,
   "background_color": "#07111f",
   "theme_color": "#07111f",
   "icons": [

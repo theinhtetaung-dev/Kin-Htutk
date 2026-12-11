@@ -1,4 +1,56 @@
 const byId = (id) => document.getElementById(id);
+let deferredInstallPrompt = null;
+const isInstalledApp = () =>
+  matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIosDevice = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const hideInstallPrompt = () => {
+  byId("installPrompt").hidden = true;
+  document.body.classList.remove("install-prompt-open");
+};
+const showInstallPrompt = () => {
+  if (isInstalledApp() || localStorage.getItem("installPromptSeen")) return;
+  if (isIosDevice()) {
+    byId("installMessage").textContent =
+      "Tap Share, then choose Add to Home Screen to install the controller.";
+    byId("installApp").textContent = "Got it";
+  } else if (!window.isSecureContext) {
+    byId("installMessage").textContent =
+      "Open your browser menu and choose Add to Home screen. Native installation requires a secure HTTPS connection.";
+    byId("installApp").textContent = "Got it";
+  }
+  byId("installPrompt").hidden = false;
+  document.body.classList.add("install-prompt-open");
+};
+addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  byId("installMessage").textContent =
+    "Install the controller for quick access and a full-screen app experience.";
+  byId("installApp").textContent = "Install app";
+});
+addEventListener("appinstalled", () => {
+  localStorage.setItem("installPromptSeen", "installed");
+  hideInstallPrompt();
+  deferredInstallPrompt = null;
+});
+addEventListener("DOMContentLoaded", () => setTimeout(showInstallPrompt, 400));
+byId("dismissInstall").onclick = () => {
+  localStorage.setItem("installPromptSeen", "dismissed");
+  hideInstallPrompt();
+};
+byId("installApp").onclick = async () => {
+  if (!deferredInstallPrompt) {
+    localStorage.setItem("installPromptSeen", "instructions-shown");
+    hideInstallPrompt();
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  if (choice.outcome === "accepted")
+    localStorage.setItem("installPromptSeen", "installed");
+  hideInstallPrompt();
+  deferredInstallPrompt = null;
+};
 if ("serviceWorker" in navigator) {
   addEventListener("load", () =>
     navigator.serviceWorker.register("/sw.js").catch(() => {}),
