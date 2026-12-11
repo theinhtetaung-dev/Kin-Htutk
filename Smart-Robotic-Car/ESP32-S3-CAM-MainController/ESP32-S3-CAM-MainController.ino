@@ -43,7 +43,7 @@ void setup() {
   startNetwork();
   if (cameraReady)
     stream.begin(camera);
-  web.begin(modes, i2c, distances, automaticDriving, cameraReady);
+  web.begin(modes, i2c, distances, automaticDriving, camera);
   i2c.emergencyStop();
   Serial.println(cameraReady ? F("CAMERA READY") : F("CAMERA ERROR"));
 }

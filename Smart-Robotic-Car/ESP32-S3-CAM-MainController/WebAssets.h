@@ -21,9 +21,12 @@ button, select { min-height: 46px; }
 button { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); color: var(--text); font-weight: 700; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 button:active { background: #20344c; transform: scale(.98); }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.app-shell { width: min(100%, 920px); margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom)); }
-.app-header, .section-heading, .select-action, .system-actions, .camera-actions { display: flex; align-items: center; }
+.app-shell { width: min(100%, 1180px); margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom)); }
+.app-header, .header-actions, .section-heading, .select-action, .system-actions, .camera-actions { display: flex; align-items: center; }
 .app-header { justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.header-actions { gap: 8px; }
+.screen-rotation { min-height: 38px; padding: 0 12px; font-size: .75rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(1.45rem, 5vw, 2rem); letter-spacing: -.04em; }
 h2 { font-size: 1.1rem; letter-spacing: -.02em; }
@@ -32,16 +35,19 @@ h2 { font-size: 1.1rem; letter-spacing: -.02em; }
 .connection-badge.online { border-color: #166534; color: #86efac; }
 .connection-badge.offline { border-color: #7f1d1d; color: #fca5a5; }
 .notice { margin-bottom: 14px; border: 1px solid #713f12; border-radius: 12px; background: #2b210d; color: #fde68a; padding: 10px 12px; font-size: .8rem; }
-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, .75fr); gap: 14px; align-items: start; }
 section { min-width: 0; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); padding: 15px; box-shadow: 0 10px 24px #00000033; }
 .section-heading { justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.camera-card, .system-card { grid-column: span 2; }
+.system-card { grid-column: 1; }
+.servo-card { grid-column: 2; }
 .camera-viewport { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #1e3a4b; border-radius: 14px; background: #020617; }
 .camera-viewport img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; object-fit: contain; transition: transform .2s ease; }
 .camera-viewport img:not([src]) { display: none; }
 .camera-placeholder { position: absolute; color: #52677d; font-size: .8rem; }
 .camera-actions { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .camera-actions button { flex: 1 1 100px; padding: 0 12px; }
+.resolution-row { display: grid; grid-template-columns: 1fr minmax(150px, 210px); align-items: center; gap: 12px; margin-top: 10px; }
+.resolution-row label { color: var(--muted); font-size: .78rem; font-weight: 700; }
 .primary { border-color: #0e7490; background: var(--accent-dark); color: #67e8f9; }
 .success { border-color: #166534; background: var(--success-dark); color: #86efac; }
 .danger { border-color: #991b1b; background: #b91c1c; color: #fff; }
@@ -75,9 +81,45 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
   main { grid-template-columns: 1fr; } .camera-card, .system-card { grid-column: auto; }
   section { border-radius: 16px; padding: 13px; } .status-grid { grid-template-columns: repeat(2, 1fr); }
 }
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; }
+  .camera-card, .drive-card, .system-card, .servo-card { grid-column: auto; }
+}
 @media (max-width: 380px) {
+  .header-actions { gap: 5px; }
+  .screen-rotation { max-width: 88px; padding: 0 7px; font-size: .68rem; }
   .connection-badge { max-width: 94px; overflow: hidden; text-overflow: ellipsis; }
   .camera-actions button { flex-basis: 42%; }
+  .resolution-row { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 600px) {
+  .app-shell {
+    width: 100%;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .app-header { margin-bottom: 6px; }
+  .app-header .eyebrow { display: none; }
+  h1 { font-size: 1.15rem; }
+  .connection-badge { padding: 5px 9px; }
+  .screen-rotation { min-height: 34px; padding: 0 9px; font-size: .68rem; }
+  .notice { margin-bottom: 8px; padding: 6px 10px; font-size: .7rem; }
+  main { grid-template-columns: minmax(0, 1.45fr) minmax(250px, .85fr); gap: 8px; }
+  section { padding: 10px; border-radius: 14px; }
+  .camera-card { grid-column: 1; }
+  .drive-card { grid-column: 2; }
+  .system-card { grid-column: 1; }
+  .servo-card { grid-column: 2; }
+  .section-heading { margin-bottom: 8px; }
+  h2 { font-size: .95rem; }
+  .camera-viewport { border-radius: 10px; }
+  .camera-actions { flex-wrap: nowrap; gap: 5px; margin-top: 6px; }
+  .camera-actions button { flex: 1 1 0; min-height: 40px; padding: 0 5px; font-size: .7rem; }
+  .resolution-row { grid-template-columns: auto minmax(130px, 165px); gap: 8px; margin-top: 6px; }
+  .resolution-row select { min-height: 40px; font-size: .75rem; }
+  .speed-control input { margin-bottom: 8px; }
+  .control-pad { grid-template: repeat(3, 48px) / repeat(3, minmax(0, 68px)); gap: 6px; }
+  .control-pad button { min-height: 48px; font-size: .72rem; }
+  footer { padding-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
 </style>
@@ -86,8 +128,12 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
     <div class="app-shell">
       <header class="app-header">
         <div><p class="eyebrow">REMOTE CONTROL</p><h1>Smart Robotic Car</h1></div>
-        <span id="connectionBadge" class="connection-badge">Connecting</span>
+        <div class="header-actions">
+          <button id="rotateScreen" class="screen-rotation" type="button" title="Switch between portrait and landscape">Rotate screen</button>
+          <span id="connectionBadge" class="connection-badge">Connecting</span>
+        </div>
       </header>
+      <span id="rotationStatus" class="visually-hidden" role="status" aria-live="polite"></span>
       <p class="notice">Local control only. Keep a physical power disconnect within reach.</p>
       <main>
         <section class="camera-card">
@@ -105,6 +151,27 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
             <button id="rotateCamera" aria-label="Rotate camera view 90 degrees">Rotate</button>
             <button id="fullScreen">Full screen</button>
           </div>
+          <div class="resolution-row">
+            <label for="cameraResolution">Camera resolution</label>
+            <select id="cameraResolution">
+              <option value="qvga">320 × 240</option>
+              <option value="vga">640 × 480</option>
+              <option value="svga">800 × 600</option>
+              <option value="xga">1024 × 768</option>
+            </select>
+          </div>
+        </section>
+        <section class="drive-card">
+          <div class="section-heading">
+            <div><p class="eyebrow">MOVEMENT</p><h2>Driver control</h2></div>
+            <output id="speedValue" class="speed-value">120</output>
+          </div>
+          <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
+          <div class="control-pad" aria-label="Drive controls">
+            <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
+            <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
+            <button data-drive="B" class="down">Back</button>
+          </div>
         </section>
         <section class="system-card">
           <div class="section-heading"><div><p class="eyebrow">VEHICLE</p><h2>System</h2></div></div>
@@ -121,19 +188,7 @@ footer { padding: 22px 0 4px; color: #52677d; font-size: .72rem; text-align: cen
             <button id="reset">Reset stop</button><button id="estop" class="danger">Emergency stop</button>
           </div>
         </section>
-        <section>
-          <div class="section-heading">
-            <div><p class="eyebrow">MOVEMENT</p><h2>Drive</h2></div>
-            <output id="speedValue" class="speed-value">120</output>
-          </div>
-          <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
-          <div class="control-pad" aria-label="Drive controls">
-            <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
-            <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
-            <button data-drive="B" class="down">Back</button>
-          </div>
-        </section>
-        <section>
+        <section class="servo-card">
           <div class="section-heading">
             <div><p class="eyebrow">CAMERA MOUNT</p><h2>Servo control</h2></div>
             <button id="home" class="compact">Home</button>
@@ -213,6 +268,42 @@ byId("rotateCamera").onclick = () => {
 };
 byId("fullScreen").onclick = () =>
   byId("cameraViewport").requestFullscreen();
+byId("rotateScreen").onclick = async () => {
+  const orientation = screen.orientation;
+  if (!orientation || typeof orientation.lock !== "function") {
+    byId("rotationStatus").textContent =
+      "Screen rotation is not supported by this browser. Enable device auto-rotate.";
+    byId("rotateScreen").textContent = "Use auto-rotate";
+    return;
+  }
+  const target = matchMedia("(orientation: landscape)").matches
+    ? "portrait-primary"
+    : "landscape-primary";
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+    await orientation.lock(target);
+    byId("rotationStatus").textContent = `Screen changed to ${target.startsWith("landscape") ? "landscape" : "portrait"}.`;
+  } catch {
+    byId("rotationStatus").textContent =
+      "The browser blocked screen rotation. Enable device auto-rotate.";
+    byId("rotateScreen").textContent = "Use auto-rotate";
+  }
+};
+byId("cameraResolution").onchange = (event) => {
+  const resolution = event.target.value;
+  const previousResolution = event.target.dataset.current;
+  event.target.disabled = true;
+  send("camera-resolution", { resolution })
+    .then((response) => {
+      if (!response.ok) throw new Error("Resolution rejected");
+      event.target.dataset.current = resolution;
+    })
+    .catch(() => (event.target.value = previousResolution))
+    .finally(() => (event.target.disabled = false));
+};
+byId("cameraResolution").dataset.current = byId("cameraResolution").value;
 setInterval(() => send("heartbeat"), 250);
 setInterval(
   () =>

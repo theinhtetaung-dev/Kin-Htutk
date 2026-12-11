@@ -7,6 +7,7 @@ public:
   bool begin();
   camera_fb_t *acquire(unsigned long timeoutMs = 100);
   void release(camera_fb_t *frame);
+  bool setResolution(framesize_t frameSize);
   bool ready() const { return initialized; }
 
 private:

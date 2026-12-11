@@ -6,15 +6,17 @@ ModeManager *WebServerManager::mode;
 I2CManager *WebServerManager::bus;
 UltrasonicSensors *WebServerManager::sensors;
 AutoDriving *WebServerManager::automatic;
+CameraManager *WebServerManager::camera;
 bool WebServerManager::cameraOk = false;
 unsigned long WebServerManager::lastControlAt = 0;
 bool WebServerManager::begin(ModeManager &m, I2CManager &b,
-                             UltrasonicSensors &s, AutoDriving &a, bool ready) {
+                             UltrasonicSensors &s, AutoDriving &a, CameraManager &cam) {
   mode = &m;
   bus = &b;
   sensors = &s;
   automatic = &a;
-  cameraOk = ready;
+  camera = &cam;
+  cameraOk = cam.ready();
   httpd_config_t c = HTTPD_DEFAULT_CONFIG();
   c.max_uri_handlers = 8;
   if (httpd_start(&server, &c) != ESP_OK)
@@ -120,6 +122,16 @@ esp_err_t WebServerManager::command(httpd_req_t *r) {
     bus->sendServo(mode->mode(), mode->isArmed(), pan, tilt);
   } else if (has(body, "\"action\":\"home\"")) {
     bus->sendServo(mode->mode(), mode->isArmed(), 0, 0, true);
+  } else if (has(body, "\"action\":\"camera-resolution\"")) {
+    framesize_t frameSize = has(body, "\"resolution\":\"xga\"") ? FRAMESIZE_XGA
+                           : has(body, "\"resolution\":\"svga\"") ? FRAMESIZE_SVGA
+                           : has(body, "\"resolution\":\"vga\"") ? FRAMESIZE_VGA
+                           : FRAMESIZE_QVGA;
+    if (!cameraOk || !camera->setResolution(frameSize)) {
+      httpd_resp_set_status(r, "503 Service Unavailable");
+      httpd_resp_set_type(r, "text/plain");
+      return httpd_resp_sendstr(r, "Camera resolution change failed");
+    }
   } else if (!has(body, "\"action\":\"heartbeat\""))
     return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Unknown action");
   httpd_resp_set_type(r, "application/json");

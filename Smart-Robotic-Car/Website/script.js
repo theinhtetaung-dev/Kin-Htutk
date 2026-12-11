@@ -64,6 +64,42 @@ byId("rotateCamera").onclick = () => {
 };
 byId("fullScreen").onclick = () =>
   byId("cameraViewport").requestFullscreen();
+byId("rotateScreen").onclick = async () => {
+  const orientation = screen.orientation;
+  if (!orientation || typeof orientation.lock !== "function") {
+    byId("rotationStatus").textContent =
+      "Screen rotation is not supported by this browser. Enable device auto-rotate.";
+    byId("rotateScreen").textContent = "Use auto-rotate";
+    return;
+  }
+  const target = matchMedia("(orientation: landscape)").matches
+    ? "portrait-primary"
+    : "landscape-primary";
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+    await orientation.lock(target);
+    byId("rotationStatus").textContent = `Screen changed to ${target.startsWith("landscape") ? "landscape" : "portrait"}.`;
+  } catch {
+    byId("rotationStatus").textContent =
+      "The browser blocked screen rotation. Enable device auto-rotate.";
+    byId("rotateScreen").textContent = "Use auto-rotate";
+  }
+};
+byId("cameraResolution").onchange = (event) => {
+  const resolution = event.target.value;
+  const previousResolution = event.target.dataset.current;
+  event.target.disabled = true;
+  send("camera-resolution", { resolution })
+    .then((response) => {
+      if (!response.ok) throw new Error("Resolution rejected");
+      event.target.dataset.current = resolution;
+    })
+    .catch(() => (event.target.value = previousResolution))
+    .finally(() => (event.target.disabled = false));
+};
+byId("cameraResolution").dataset.current = byId("cameraResolution").value;
 setInterval(() => send("heartbeat"), 250);
 setInterval(
   () =>

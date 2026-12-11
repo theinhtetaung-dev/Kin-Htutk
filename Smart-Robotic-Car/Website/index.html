@@ -11,8 +11,12 @@
     <div class="app-shell">
       <header class="app-header">
         <div><p class="eyebrow">REMOTE CONTROL</p><h1>Smart Robotic Car</h1></div>
-        <span id="connectionBadge" class="connection-badge">Connecting</span>
+        <div class="header-actions">
+          <button id="rotateScreen" class="screen-rotation" type="button" title="Switch between portrait and landscape">Rotate screen</button>
+          <span id="connectionBadge" class="connection-badge">Connecting</span>
+        </div>
       </header>
+      <span id="rotationStatus" class="visually-hidden" role="status" aria-live="polite"></span>
       <p class="notice">Local control only. Keep a physical power disconnect within reach.</p>
       <main>
         <section class="camera-card">
@@ -30,6 +34,27 @@
             <button id="rotateCamera" aria-label="Rotate camera view 90 degrees">Rotate</button>
             <button id="fullScreen">Full screen</button>
           </div>
+          <div class="resolution-row">
+            <label for="cameraResolution">Camera resolution</label>
+            <select id="cameraResolution">
+              <option value="qvga">320 × 240</option>
+              <option value="vga">640 × 480</option>
+              <option value="svga">800 × 600</option>
+              <option value="xga">1024 × 768</option>
+            </select>
+          </div>
+        </section>
+        <section class="drive-card">
+          <div class="section-heading">
+            <div><p class="eyebrow">MOVEMENT</p><h2>Driver control</h2></div>
+            <output id="speedValue" class="speed-value">120</output>
+          </div>
+          <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
+          <div class="control-pad" aria-label="Drive controls">
+            <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
+            <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
+            <button data-drive="B" class="down">Back</button>
+          </div>
         </section>
         <section class="system-card">
           <div class="section-heading"><div><p class="eyebrow">VEHICLE</p><h2>System</h2></div></div>
@@ -46,19 +71,7 @@
             <button id="reset">Reset stop</button><button id="estop" class="danger">Emergency stop</button>
           </div>
         </section>
-        <section>
-          <div class="section-heading">
-            <div><p class="eyebrow">MOVEMENT</p><h2>Drive</h2></div>
-            <output id="speedValue" class="speed-value">120</output>
-          </div>
-          <label class="speed-control" for="speed"><span>Speed</span><input id="speed" type="range" min="0" max="255" value="120" /></label>
-          <div class="control-pad" aria-label="Drive controls">
-            <button data-drive="F" class="up">Forward</button><button data-drive="L" class="left">Left</button>
-            <button data-drive="S" class="center danger-soft">Stop</button><button data-drive="R" class="right">Right</button>
-            <button data-drive="B" class="down">Back</button>
-          </div>
-        </section>
-        <section>
+        <section class="servo-card">
           <div class="section-heading">
             <div><p class="eyebrow">CAMERA MOUNT</p><h2>Servo control</h2></div>
             <button id="home" class="compact">Home</button>

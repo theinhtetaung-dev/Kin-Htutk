@@ -55,3 +55,11 @@ void CameraManager::release(camera_fb_t *frame) {
     esp_camera_fb_return(frame);
   xSemaphoreGive(mutex);
 }
+bool CameraManager::setResolution(framesize_t frameSize) {
+  if (!initialized || xSemaphoreTake(mutex, pdMS_TO_TICKS(500)) != pdTRUE)
+    return false;
+  sensor_t *sensor = esp_camera_sensor_get();
+  bool changed = sensor && sensor->set_framesize(sensor, frameSize) == 0;
+  xSemaphoreGive(mutex);
+  return changed;
+}

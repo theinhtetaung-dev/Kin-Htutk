@@ -1,5 +1,6 @@
 #pragma once
 #include "AutoDriving.h"
+#include "CameraManager.h"
 #include "I2CManager.h"
 #include "ModeManager.h"
 #include "UltrasonicSensors.h"
@@ -7,7 +8,7 @@
 class WebServerManager {
 public:
   bool begin(ModeManager &m, I2CManager &b, UltrasonicSensors &s,
-             AutoDriving &a, bool cameraReady);
+             AutoDriving &a, CameraManager &camera);
   void enforceTimeout();
 
 private:
@@ -19,6 +20,7 @@ private:
   static I2CManager *bus;
   static UltrasonicSensors *sensors;
   static AutoDriving *automatic;
+  static CameraManager *camera;
   static bool cameraOk;
   static unsigned long lastControlAt;
   httpd_handle_t server = nullptr;
