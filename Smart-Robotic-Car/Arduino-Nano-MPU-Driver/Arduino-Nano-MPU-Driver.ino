@@ -27,22 +27,22 @@ void loop() {
   lastSendAt = millis();
   sensors_event_t acceleration, gyro, temperature;
   mpu.getEvent(&acceleration, &gyro, &temperature);
-  const float x = acceleration.acceleration.x;
-  const float y = acceleration.acceleration.y;
+  const float forwardAxis = acceleration.acceleration.x;
+  const float steeringAxis = acceleration.acceleration.y;
   char command = 'S';
   float magnitude = 0;
-  if (y > GESTURE_THRESHOLD) {
+  if (forwardAxis > GESTURE_THRESHOLD) {
     command = 'F';
-    magnitude = y;
-  } else if (y < -GESTURE_THRESHOLD) {
+    magnitude = forwardAxis;
+  } else if (forwardAxis < -GESTURE_THRESHOLD) {
     command = 'B';
-    magnitude = -y;
-  } else if (x > GESTURE_THRESHOLD) {
+    magnitude = -forwardAxis;
+  } else if (steeringAxis > GESTURE_THRESHOLD) {
     command = 'R';
-    magnitude = x;
-  } else if (x < -GESTURE_THRESHOLD) {
+    magnitude = steeringAxis;
+  } else if (steeringAxis < -GESTURE_THRESHOLD) {
     command = 'L';
-    magnitude = -x;
+    magnitude = -steeringAxis;
   }
   const int speedValue =
       command == 'S'
