@@ -204,7 +204,9 @@ Expected result: X, Y, and Z values change when the board is tilted. `MPU ERROR`
 
 ### Test 5: HC-05 Bluetooth
 
-Upload `Hardware-Tests/Test-HC05/Test-HC05.ino` and test each Bluetooth pair separately.
+Upload `Hardware-Tests/Test-HC05-Nano/Test-HC05-Nano.ino` to the driving Nano and `Hardware-Tests/Test-HC05-Uno/Test-HC05-Uno.ino` to the motor Uno.
+
+Open both Serial Monitors at 9600 baud. The Nano sends `S0`, `F100`, `B120`, `L140`, and `R160` test messages. The Uno prints each received message and returns an `ACK` line to the Nano.
 
 Expected result: text sent through one paired HC-05 appears at the other side.
 
