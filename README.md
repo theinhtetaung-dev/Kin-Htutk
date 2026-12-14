@@ -103,7 +103,6 @@ Read the [complete setup and usage guide](Smart-Robotic-Car/README.md) before up
 │   ├── docs/                            Technical and operating guides
 │   ├── Legacy-Code/                     Preserved earlier sketches
 │   └── README.md                        Complete setup and usage guide
-├── Original/                            Original source snapshots
 └── PRD.md                               Project requirements
 ```
 
