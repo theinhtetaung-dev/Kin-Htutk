@@ -4,7 +4,7 @@
 
 ### Gesture control · Autonomous roaming · Browser driving · Live camera
 
-<img src="assets/smart-robotics-scout-vehicle-preview.png" alt="Smart Robotic Scout Vehicle" width="680">
+<img src="assets/smart-robotics-scout-vehicle-hero.png" alt="Smart Robotic Scout Vehicle in a futuristic robotics laboratory" width="680">
 
 [![Platform](https://img.shields.io/badge/platform-ESP32--S3%20%7C%20Arduino-0f766e?style=for-the-badge)](Smart-Robotic-Car/README.md)
 [![Control](https://img.shields.io/badge/control-Gesture%20%7C%20Web-f97316?style=for-the-badge)](#operating-modes)
